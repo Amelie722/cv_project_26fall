@@ -1,20 +1,25 @@
 // 앱 골격: 시작 화면(활동 허브)과 활동 화면(5단계 공통 흐름)
 import { cam, startCamera, useModels, tick, aspect } from './core/vision.js';
-import { SKELETON } from './core/features.js';
+import { SKELETON, HAND_LINKS } from './core/features.js';
 import { makePlot } from './core/plot.js';
 import { log, downloadCSV, clearLog, logCount, getGroup, setGroup } from './core/log.js';
 import { settings, saveSettings } from './core/settings.js';
 import { sleep, esc } from './core/util.js';
+import rule from './activities/a0-rule.js';
 import knn from './activities/a1-knn.js';
+import kmeans from './activities/a2-kmeans.js';
+import linreg from './activities/a3-linreg.js';
+import perceptron from './activities/a4-perceptron.js';
+import bias from './activities/a5-bias.js';
 
 // 계획서 5.1절 활동 목록. ready = 구현됨
 const ACTIVITIES = [
-  { id: 'a0', icon: '✌️', title: 'A0 가위바위보 판정기', algo: '✋ 손 · 규칙 vs 데이터', elems: 'E1', ready: false },
+  { id: 'a0', icon: '✌️', title: 'A0 가위바위보 판정기', algo: '✋ 손 · 규칙 vs 데이터', elems: 'E1', ready: true, mod: rule },
   { id: 'a1', icon: '😮', title: 'A1 이모지 추천 AI', algo: '🙂 얼굴 · kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
-  { id: 'a2', icon: '📸', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: false },
-  { id: 'a3', icon: '🐢', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: false },
-  { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
-  { id: 'a5', icon: '🔧', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: false },
+  { id: 'a2', icon: '📸', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: true, mod: kmeans },
+  { id: 'a3', icon: '🐢', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: true, mod: linreg },
+  { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: true, mod: perceptron },
+  { id: 'a5', icon: '🔧', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: true, mod: bias },
 ];
 export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];
 
@@ -191,6 +196,12 @@ function drawVideoBg() {
     const lm = cam.face, P = i => toCanvas(1 - lm[i].x, lm[i].y);
     c.fillStyle = 'rgba(60,60,60,.35)';
     for (let i = 0; i < lm.length; i += 3) { const [x, y] = P(i); c.fillRect(x - 1, y - 1, 2, 2); }
+    mark(P, A.set.used);
+  }
+  if (A.set.model === 'hand' && cam.hands?.[0]) {
+    const lm = cam.hands[0], P = i => toCanvas(1 - lm[i].x, lm[i].y);
+    c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
+    HAND_LINKS.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
     mark(P, A.set.used);
   }
 }

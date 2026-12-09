@@ -1,5 +1,5 @@
 // 특징 공간 그래프 그리기. 데이터 좌표는 0~1, 위쪽이 +.
-export const COLORS = ['#d1495b', '#2e86ab', '#3d9a50', '#e0a030'];
+export const COLORS = ['#d1495b', '#2e86ab', '#3d9a50', '#e0a030', '#7b5ea7'];
 
 export function makePlot(canvas) {
   const ctx = canvas.getContext('2d');
