@@ -10,7 +10,7 @@ import rule from './activities/a0-rule.js';
 import knn from './activities/a1-knn.js';
 import kmeans from './activities/a2-kmeans.js';
 import linreg from './activities/a3-linreg.js';
-import perceptron from './activities/a4-perceptron.js';
+import perceptron from './activities/a4-logistic.js';
 import bias from './activities/a5-bias.js';
 
 // 계획서 5.1절 활동 목록. ready = 구현됨
@@ -19,7 +19,7 @@ const ACTIVITIES = [
   { id: 'a1', icon: '😮', title: 'A1 이모지 추천 AI', algo: '🙂 얼굴 · kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
   { id: 'a2', icon: '📸', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: true, mod: kmeans },
   { id: 'a3', icon: '🐢', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: true, mod: linreg },
-  { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: true, mod: perceptron },
+  { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 로지스틱 회귀', elems: 'E2 E4 E5 E6', ready: true, mod: perceptron },
   { id: 'a5', icon: '🔧', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: true, mod: bias },
 ];
 export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];

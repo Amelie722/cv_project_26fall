@@ -21,3 +21,14 @@ for (let t = 0; t < 100; t++) {
   pc.push({ P, M, ep, errs: errors(M, P) });
 }
 process.stdout.write(JSON.stringify({ km, lr, pc }));
+// 로지스틱 회귀: 경사 하강을 오래 돌린 결과
+import { gdStep as lgStep } from '../js/ml/logreg.js';
+const lg = [];
+for (let t = 0; t < 50; t++) {
+  const n = 20 + Math.floor(rand() * 30), x0 = 0.3 + rand() * 0.4;
+  const xs = Array.from({ length: n }, () => rand());
+  const ys = xs.map(x => (rand() < 1 / (1 + Math.exp(-8 * (x - x0))) ? 1 : 0));
+  let m = { w: 0, b: 0 }; for (let i = 0; i < 200000; i++) { const s = lgStep(xs, ys, m, 2); m = { w: s.w, b: s.b }; }
+  lg.push({ xs, ys, m });
+}
+process.stdout.write('\n' + JSON.stringify({ lg }));
