@@ -8,6 +8,8 @@ import { knnSteps, evaluate, predict } from '../ml/knn.js';
 import { log } from '../core/log.js';
 import { settings } from '../core/settings.js';
 import { esc, sleep, gauss } from '../core/util.js';
+import { fingerPicker } from '../core/gesture.js';
+const kHand = fingerPicker(1, 5);
 
 const NAME = 'A1 kNN';
 const STORE = 'mtl.a1.face';
@@ -128,7 +130,13 @@ export default {
   set: SET,
   axes: () => [st.fx, st.fy],
   init(s) { shell = s; },
-  wantsPointer: ph => ph === 2,
+  wantsPointer: ph => ph === 2 && !st.gest,
+  // ✋ 펼친 손가락 수 = k (③ 확정 전, ④ 마지막 단계). 그래프 위에 매 프레임
+  gesture(g, ph) {
+    if (!st.gest || !((ph === 2 && !st.confirmed) || (ph === 3 && st.step >= 3))) return;
+    const v = kHand.step(g, shell);
+    if (v != null && v !== st.K) { st.K = v; st.picks = st.picks.slice(0, v); save(); log(NAME, 'k 변경(손가락)', v); shell.render(); }
+  },
 
   canEnter(ph) {
     const T = train();
@@ -169,7 +177,7 @@ export default {
       return `<h2>★의 이웃 ${st.K}개 고르기</h2>
       <p class="sub">🤏 집기 · 🖱 클릭</p>
       <div class="seg"><button id="qR">🎲 무작위</button><button id="qT">🤔 애매한 점</button><button id="qMe">🙂 내 표정</button></div>
-      <div class="row">k <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
+      <div class="row">k <input type="range" id="kS" min="1" max="9" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="kHand" class="${st.gest ? 'on' : ''}" ${st.confirmed ? 'disabled' : ''} title="펼친 손가락 수 = k (0.7초 유지)">✋ k</button><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
       <div class="count">${st.picks.length} / ${st.K}</div>
       <div class="votes">${st.names.map((n, c) => `<span>${clsTag(c)} ${myVotes[c]}</span>`).join('')}</div>
       ${done ? `<div class="big">내 판정 ${clsTag(tieBreak(myVotes, T))}</div>` : ''}
@@ -194,7 +202,7 @@ export default {
       ${stepper}
       <div class="row"><button class="primary" id="step" ${st.step >= 3 ? 'disabled' : ''}>▶ 한 단계</button><button id="all">⏭ 끝까지</button><button id="reset">↺</button></div>
       ${res}
-      ${st.step >= 3 ? `<div class="row">k <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}"><b class="kval">${st.K}</b> <label><input type="checkbox" id="reg" ${st.regions ? 'checked' : ''}> 영역</label></div>
+      ${st.step >= 3 ? `<div class="row">k <input type="range" id="kS" min="1" max="9" value="${st.K}"><b class="kval">${st.K}</b><button id="kHand" class="${st.gest ? 'on' : ''}" title="펼친 손가락 수 = k (0.7초 유지)">✋ k</button> <label><input type="checkbox" id="reg" ${st.regions ? 'checked' : ''}> 영역</label></div>
         ${evalPanel()}
         <h3>😈 기계 속이기</h3>
         <div class="poses">${CARD.poses.map((p, c) => `<button class="pose fool" data-c="${c}" style="--c:${COLORS[c]}"><span class="ico">${p.icon}</span><b>${esc(st.names[c])}</b><small>3초 뒤</small></button>`).join('')}</div>
@@ -233,6 +241,7 @@ export default {
         log(NAME, '문제', { src: '내 표정', ...raw }); shell.render();
       };
       $('kS').oninput = e => { st.K = +e.target.value; st.picks = st.picks.slice(0, st.K); save(); log(NAME, 'k 변경', st.K); shell.render(); };
+      $('kHand').onclick = () => { st.gest = !st.gest; kHand.reset(st.K); shell.render(); };
       $('rp').onclick = () => { st.picks = []; shell.render(); };
       $('confirm').onclick = () => {
         const T = train(); const myVotes = st.names.map((_, c) => st.picks.filter(i => T[i].c === c).length);
@@ -247,6 +256,7 @@ export default {
       $('all').onclick = () => { st.step = 3; log(NAME, '과정 공개', 3); shell.render(); };
       $('reset').onclick = () => { st.step = 0; shell.render(); };
       if ($('kS')) $('kS').oninput = e => { st.K = +e.target.value; save(); log(NAME, 'k 변경', st.K); shell.render(); };
+      if ($('kHand')) $('kHand').onclick = () => { st.gest = !st.gest; kHand.reset(st.K); shell.render(); };
       if ($('reg')) $('reg').onchange = e => { st.regions = e.target.checked; };
       document.querySelectorAll('button.fool').forEach(b => b.onclick = async () => {
         if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기');

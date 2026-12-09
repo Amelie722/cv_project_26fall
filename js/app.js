@@ -151,6 +151,8 @@ const shell = {
   raw: () => A.set.extract(cam, aspect()),
   // 손 포인터: 영상 위 손가락 자리 = 그래프 위 포인터 자리
   pointer: () => { if (!cam.hand) return mouse; const [x, y] = toCanvas(cam.hand.x, cam.hand.y); const p = plot.inv(x, y); return [p.x, p.y]; },
+  // 영상 좌표(거울 반전, 0~1) → 그래프 좌표. 몸 조작 모듈(gesture.js)이 쓴다
+  vid2plot: (mx, my) => { const [x, y] = toCanvas(mx, my); const p = plot.inv(x, y); return [p.x, p.y]; },
   cameraOn: () => cam.on,
   countdown: null,
   async count(n = 3) {
@@ -166,6 +168,7 @@ function startLoop() {
     plot.clear();
     drawVideoBg();
     A.draw(plot, phase);
+    if (cam.on) A.gesture?.(plot, phase);   // 몸으로 모델 조작(gesture.js)
     // 포인터(손 또는 마우스)
     const p = shell.pointer();
     if (p && A.wantsPointer?.(phase)) {

@@ -5,6 +5,9 @@ import { settings } from '../core/settings.js';
 import { gauss } from '../core/util.js';
 import { mse, gdStep, ols } from '../ml/linreg.js';
 import { shoot, poseCards, chips, questions, bindQuestions, store, r3 } from '../core/collect.js';
+import { armLine } from '../core/gesture.js';
+const arm = armLine();
+let armT = 0;
 
 const NAME = 'A3 선형회귀';
 const F = SET.features;
@@ -44,7 +47,16 @@ export default {
   name: NAME, set: SET,
   axes: () => [st.fx, null],
   init(s) { shell = s; },
-  wantsPointer: ph => ph === 2,
+  wantsPointer: ph => ph === 2 && !st.arm,
+  // 💪 팔뚝 방향 = 직선 기울기, 손목 높이 = 직선 위치. 1.5초 멈추면 확정
+  gesture(g, ph) {
+    if (!st.arm || ph !== 2 || st.confirmed) return;
+    const r = arm.step(g, shell); if (!r) return;
+    st.handles = [[0, r.b], [1, r.w + r.b]];
+    const now = performance.now();
+    if (r.done) { st.arm = false; log(NAME, '팔로 직선', { w: r3(r.w), b: r3(r.b) }); shell.render(); }
+    else if (now - armT > 300) { armT = now; shell.render(); }
+  },
   canEnter(ph) {
     if (ph >= 2 && st.data.length < 6) return '② 점 6개 이상 필요';
     if (ph === 3 && settings.lockCompare && !st.confirmed) return '③ 확정 먼저';
@@ -70,7 +82,8 @@ export default {
     if (ph === 2) {
       const done = st.handles.length === 2, m = done ? fromHandles(st.handles) : null;
       return `<h2>✍ 내 직선 긋기</h2>
-      <p class="sub">🤏 · 🖱 두 점 찍기 · 다시 찍으면 가까운 점 이동</p>
+      <p class="sub">💪 팔뚝 = 직선 · 1.5초 멈추면 고정 / 🤏 · 🖱 두 점 찍기</p>
+      <div class="row"><button id="armBtn" class="${st.arm ? 'on' : ''}" ${st.confirmed ? 'disabled' : ''}>💪 팔로 긋기</button></div>
       <div class="count">${st.handles.length} / 2</div>
       ${m ? `<div class="acc">오차 <b>${f1(err(m))}</b><small>점수² 평균</small></div><p class="sub">기울기 ${m.w.toFixed(2)} · 절편 ${(m.b * 10).toFixed(1)}</p>` : ''}
       <div class="row"><button class="primary" id="confirm" ${done && !st.confirmed ? '' : 'disabled'}>${st.confirmed ? '✓ 확정함' : '확정'}</button><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button>${st.confirmed ? '<button id="go">기계와 비교 →</button>' : ''}</div>`;
@@ -104,6 +117,7 @@ export default {
     }
     if (ph === 2) {
       $('rp').onclick = () => { st.handles = []; shell.render(); };
+      $('armBtn').onclick = () => { if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기'); st.arm = !st.arm; arm.reset(); shell.render(); };
       $('confirm').onclick = () => {
         const m = fromHandles(st.handles); st.confirmed = { m, err: err(m) }; st.m = { ...m }; st.hist = [err(m)];
         log(NAME, '내 직선 확정', { w: r3(m.w), b: r3(m.b), mse: r3(err(m)) }); shell.render();

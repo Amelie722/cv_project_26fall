@@ -6,6 +6,8 @@ import { log } from '../core/log.js';
 import { settings } from '../core/settings.js';
 import { esc, gauss } from '../core/util.js';
 import { shoot, poseCards, bar, chips, questions, bindQuestions, store, r3 } from '../core/collect.js';
+import { fingerPicker } from '../core/gesture.js';
+const kHand = fingerPicker(2, 5);
 
 const NAME = 'A2 k-평균';
 const F = SET.features;
@@ -62,7 +64,13 @@ export default {
   name: NAME, set: SET,
   axes: () => [st.fx, st.fy],
   init(s) { shell = s; },
-  wantsPointer: ph => ph === 2,
+  wantsPointer: ph => ph === 2 && !st.gest,
+  // ✋ 펼친 손가락 수 = 무리 수 k
+  gesture(g, ph) {
+    if (!st.gest || ph !== 2 || st.confirmed) return;
+    const v = kHand.step(g, shell);
+    if (v != null && v !== st.K) { st.K = v; st.mine = st.mine.slice(0, v); save(); log(NAME, 'k 변경(손가락)', v); shell.render(); }
+  },
   canEnter(ph) {
     if (ph >= 2 && st.data.length < 10) return '② 점 10개 이상 필요';
     if (ph === 3 && settings.lockCompare && !st.confirmed) return '③ 확정 먼저';
@@ -92,7 +100,7 @@ export default {
       const w = done ? wcss(P, assign(P, st.mine), st.mine) : null;
       return `<h2>중심 ${st.K}개 놓기</h2>
       <p class="sub">🤏 집기 · 🖱 클릭 → 무리 한가운데</p>
-      <div class="row">k <input type="range" id="kS" min="2" max="5" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
+      <div class="row">k <input type="range" id="kS" min="2" max="5" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="kHand" class="${st.gest ? 'on' : ''}" ${st.confirmed ? 'disabled' : ''} title="펼친 손가락 수 = 무리 수 (0.7초 유지)">✋ k</button><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
       <div class="count">${st.mine.length} / ${st.K}</div>
       ${done ? `<div class="acc">흩어짐 <b>${f2(w)}</b><small>점↔중심 거리² 합 · 작을수록 촘촘</small></div>` : ''}
       <div class="row"><button class="primary" id="confirm" ${done && !st.confirmed ? '' : 'disabled'}>${st.confirmed ? '✓ 확정함' : '확정'}</button>${st.confirmed ? '<button id="go">기계와 비교 →</button>' : ''}</div>`;
@@ -127,6 +135,7 @@ export default {
     }
     if (ph === 2) {
       $('kS').oninput = e => { st.K = +e.target.value; st.mine = st.mine.slice(0, st.K); save(); shell.render(); };
+      $('kHand').onclick = () => { st.gest = !st.gest; kHand.reset(st.K); shell.render(); };
       $('rp').onclick = () => { st.mine = []; shell.render(); };
       $('confirm').onclick = () => {
         const P = pts(); const w = wcss(P, assign(P, st.mine), st.mine);

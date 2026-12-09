@@ -170,3 +170,6 @@ details summary { cursor: pointer; font-size: 14px; color: var(--accent); margin
   .strip { grid-template-columns: repeat(2, 1fr); }
   .hero { font-size: 52px; }
 }
+
+/* 몸 조작 켜짐(✋ k, 💪 팔로 긋기) */
+#kHand.on, #armBtn.on { background: var(--accent2); color: #062018; font-weight: 600; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent2) 30%, transparent); }
