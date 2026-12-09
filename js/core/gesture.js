@@ -49,7 +49,7 @@ export function fingerPicker(min, max) {
         const P = i => shell.vid2plot(1 - h[i].x, h[i].y), c = g.ctx;
         c.strokeStyle = 'rgba(54,226,180,.6)'; c.lineWidth = 2;
         HAND_LINKS.forEach(([a, b]) => { const A = P(a), B = P(b); c.beginPath(); c.moveTo(g.X(A[0]), g.Y(A[1])); c.lineTo(g.X(B[0]), g.Y(B[1])); c.stroke(); });
-        HAND.used.forEach(i => { const q = P(i); c.fillStyle = 'rgba(255,200,40,.95)'; c.beginPath(); c.arc(g.X(q[0]), g.Y(q[1]), 5, 0, 7); c.fill(); });
+        HAND.used.forEach(i => { const q = P(i); c.fillStyle = 'rgba(255,200,40,.95)'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(g.X(q[0]), g.Y(q[1]), 4, 0, 7); c.fill(); c.stroke(); c.strokeStyle = 'rgba(54,226,180,.6)'; c.lineWidth = 2; });
         const p = P(9);
         ring(g, p, v == null ? '✋' : String(v), s.prog);
       }
