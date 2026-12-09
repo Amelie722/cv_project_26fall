@@ -1,6 +1,6 @@
 // 앱 골격: 시작 화면(활동 허브)과 활동 화면(5단계 공통 흐름)
-import { cam, startCamera, tick, aspect } from './core/vision.js';
-import { FEATURES, USED_LANDMARKS, SKELETON, extract } from './core/features.js';
+import { cam, startCamera, useModels, tick, aspect } from './core/vision.js';
+import { SKELETON } from './core/features.js';
 import { makePlot } from './core/plot.js';
 import { log, downloadCSV, clearLog, logCount, getGroup, setGroup } from './core/log.js';
 import { settings, saveSettings } from './core/settings.js';
@@ -9,12 +9,12 @@ import knn from './activities/a1-knn.js';
 
 // 계획서 5.1절 활동 목록. ready = 구현됨
 const ACTIVITIES = [
-  { id: 'a0', title: 'A0 규칙이냐 데이터냐', algo: '임계값 규칙 vs kNN', elems: 'E1', ready: false },
-  { id: 'a1', title: 'A1 내가 kNN', algo: 'kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
-  { id: 'a2', title: 'A2 내 손이 중심', algo: 'k-평균 군집', elems: 'E1 E4', ready: false },
-  { id: 'a3', title: 'A3 내 팔이 회귀선', algo: '선형 회귀', elems: 'E1 E5', ready: false },
-  { id: 'a4', title: 'A4 내 팔이 경계선', algo: '퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
-  { id: 'a5', title: 'A5 고장 난 AI 찾기', algo: 'A1 데이터로 편향 실험', elems: 'E7', ready: false },
+  { id: 'a0', title: 'A0 가위바위보 판정기', algo: '✋ 손 · 규칙 vs 데이터', elems: 'E1', ready: false },
+  { id: 'a1', title: 'A1 이모지 추천 AI', algo: '🙂 얼굴 · kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
+  { id: 'a2', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: false },
+  { id: 'a3', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: false },
+  { id: 'a4', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
+  { id: 'a5', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: false },
 ];
 export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];
 
@@ -68,6 +68,7 @@ let prevPinch = false, mouse = null;
 
 function renderActivity(def) {
   A = def.mod; phase = 0;
+  useModels([A.set.model, 'hand'], s => { camStatus = s; const el = $('camStatus'); if (el) el.textContent = s; });
   app.innerHTML = `
   <header class="top">
     <a href="#/" class="back">← 목록</a><h1>${def.title}</h1>
@@ -109,7 +110,7 @@ function setPhase(i) {
   const why = A.canEnter?.(i);
   if (why) { flash(why); return; }
   phase = i;
-  cam.wantHands = !!A.wantsPointer?.(i);
+  cam.wantPointer = !!A.wantsPointer?.(i);
   log(A.name, '단계', PHASES[i]);
   render();
 }
@@ -134,7 +135,7 @@ function flash(msg) {
 const shell = {
   get phase() { return phase; },
   setPhase, render, flash,
-  raw: () => (cam.pose ? extract(cam.pose, aspect()) : null),
+  raw: () => A.set.extract(cam, aspect()),
   // 손 포인터: 영상 위 손가락 자리 = 그래프 위 포인터 자리
   pointer: () => { if (!cam.hand) return mouse; const [x, y] = toCanvas(cam.hand.x, cam.hand.y); const p = plot.inv(x, y); return [p.x, p.y]; },
   cameraOn: () => cam.on,
@@ -184,11 +185,19 @@ function drawVideoBg() {
   c.drawImage(cam.video, plot.W - r.x - r.w, r.y, r.w, r.h);
   c.restore();
   c.fillStyle = `rgba(255,255,255,${veil})`; c.fillRect(0, 0, plot.W, plot.H);
-  const lm = cam.pose; if (!lm) return;
-  const P = i => toCanvas(1 - lm[i].x, lm[i].y);
-  c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
-  SKELETON.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
-  USED_LANDMARKS.forEach(i => { const [x, y] = P(i); c.fillStyle = 'rgba(255,200,40,.9)'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#000'; c.font = '10px sans-serif'; c.fillText(i, x - 5, y + 3); });
+  const mark = (P, ids) => ids.forEach(i => { const [x, y] = P(i); c.fillStyle = 'rgba(255,200,40,.95)'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); });
+  if (A.set.model === 'pose' && cam.pose) {
+    const lm = cam.pose, P = i => toCanvas(1 - lm[i].x, lm[i].y);
+    c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
+    SKELETON.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
+    mark(P, A.set.used);
+  }
+  if (A.set.model === 'face' && cam.face) {
+    const lm = cam.face, P = i => toCanvas(1 - lm[i].x, lm[i].y);
+    c.fillStyle = 'rgba(60,60,60,.35)';
+    for (let i = 0; i < lm.length; i += 3) { const [x, y] = P(i); c.fillRect(x - 1, y - 1, 2, 2); }
+    mark(P, A.set.used);
+  }
 }
 
 // 특징 수치 패널(DP2)
@@ -197,11 +206,11 @@ function drawFeat() {
   const now = performance.now(); if (now - featTimer < 150) return; featTimer = now;
   const el = $('feat'); if (!el) return;
   const raw = shell.raw();
-  const [fx, fy] = A.axes?.() || ['spread', 'height'];
-  el.innerHTML = `<h3>내 몸 → 숫자</h3>` + Object.entries(FEATURES).map(([k, f]) => `
+  const [fx, fy] = A.axes();
+  el.innerHTML = `<h3>${A.set.part} → 숫자</h3>` + Object.entries(A.set.features).map(([k, f]) => `
     <div class="fv ${k === fx || k === fy ? 'use' : ''}" title="${f.formula} (단위: ${f.unit})"><b>${f.name}${k === fx ? ' (x)' : k === fy ? ' (y)' : ''}</b>
     <span class="num">${raw ? raw[k] : '–'}</span></div>`).join('') +
-    `<p class="hint">🟡 = 계산에 쓰는 점${!raw && cam.on ? ' · 상반신이 다 보이게' : ''}</p>`;
+    `<p class="hint">🟡 = 계산에 쓰는 점${!raw && cam.on ? ` · ${A.set.part}이 잘 보이게` : ''}</p>`;
 }
 
 // ---------------- 라우팅 ----------------

@@ -1,5 +1,8 @@
-// A1 내가 kNN — 학습 요소 E2·E3·E4·E6 (계획서 3절 매트릭스, 5.1·5.5절)
-import { FEATURES, toVec, denorm } from '../core/features.js';
+// A1 내가 kNN — 학습 요소 E2·E3·E4·E6 (계획서 3절 매트릭스, 5.6절 재설계안: 얼굴 표정)
+import { FACE as SET, toVec as tv, denorm as dn } from '../core/features.js';
+const FEATURES = SET.features;
+const toVec = (raw, fx, fy) => tv(SET, raw, fx, fy);
+const denorm = (k, t) => dn(SET, k, t);
 import { COLORS } from '../core/plot.js';
 import { knnSteps, evaluate, predict } from '../ml/knn.js';
 import { log } from '../core/log.js';
@@ -7,25 +10,26 @@ import { settings } from '../core/settings.js';
 import { esc, sleep, gauss } from '../core/util.js';
 
 const NAME = 'A1 kNN';
-const STORE = 'mtl.a1';
+const STORE = 'mtl.a1.face';
 const TARGET = 10;   // 반마다 모을 학습용 점 개수
 
-// 상황 카드(계획서 5.5절): 체육대회 심판 보조 AI
+// 상황 카드(계획서 5.6절): 영상통화 이모지 추천 AI. 반끼리 일부 겹치게 고른 표정
 const CARD = {
-  title: '체육대회 심판 보조 AI',
-  who: '반 대항 체육대회에서 심판의 수신호를 카메라가 읽어 전광판에 자동으로 띄우려 한다. 우리 모둠이 그 판정 AI를 학습시킨다.',
+  title: '영상통화 이모지 추천 AI',
+  who: '영상통화 중 내 표정을 읽어 알맞은 이모지를 화면에 띄우는 AI를 우리 모둠 얼굴 데이터로 학습시킨다.',
   poses: [
-    { name: '터치다운', icon: '🙌', short: '두 팔 ↑', how: '두 팔을 머리 위로 곧게 올려 모은다', expect: '그래프 위쪽, 왼쪽' },
-    { name: '세이프', icon: '🙆', short: '두 팔 ↔', how: '두 팔을 어깨 높이에서 옆으로 쭉 편다', expect: '그래프 가운데 높이, 오른쪽' },
-    { name: '대기', icon: '🧍', short: '두 팔 ↓', how: '두 팔을 몸 옆으로 내린다', expect: '그래프 아래쪽, 왼쪽' },
+    { name: '놀람', icon: '😮', short: '입 ○ 눈썹 ↑', how: '눈썹을 올리고 입을 벌린다', expect: '오른쪽 위' },
+    { name: '하품', icon: '🥱', short: '입 크게 ○', how: '입을 크게 벌리고 눈썹은 그대로', expect: '오른쪽 아래' },
+    { name: '무표정', icon: '😐', short: '그대로', how: '아무 표정 없이 화면을 본다', expect: '왼쪽 아래' },
+    { name: '말하기', icon: '🗣', short: '입 조금', how: '"아에이오우"를 말하는 중에 찍는다', expect: '왼쪽 아래와 가운데 사이' },
   ],
-  tricky: '팔을 45도로 비스듬히 든 자세',
+  tricky: '입을 반쯤 벌리고 눈썹을 살짝 올린 표정',
 };
 
 const st = {
   names: CARD.poses.map(p => p.name),
   data: [],            // { raw: {spread,height,bend}, c, set: 'train'|'test' }
-  fx: 'spread', fy: 'height',
+  fx: 'jaw', fy: 'brow',
   curCls: 0, curSet: 'train',
   K: 3,
   query: null,         // { v: [x,y], src }
@@ -65,12 +69,17 @@ const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 const r3 = v => Math.round(v * 1000) / 1000;
 
 function sample() {
-  const M = [{ spread: 0.8, height: 2.0, bend: 20 }, { spread: 3.8, height: 0.0, bend: 10 }, { spread: 1.2, height: -1.8, bend: 15 }];
+  // 반마다 평균과 퍼짐을 다르게 해 일부 겹치게 만든 예시
+  const M = [
+    { jaw: [0.45, 0.15], brow: [0.6, 0.15], smile: [0.1, 0.08], blink: [0.05, 0.05] },
+    { jaw: [0.7, 0.15], brow: [0.25, 0.15], smile: [0.05, 0.05], blink: [0.45, 0.2] },
+    { jaw: [0.05, 0.04], brow: [0.12, 0.08], smile: [0.1, 0.08], blink: [0.08, 0.06] },
+    { jaw: [0.22, 0.1], brow: [0.2, 0.12], smile: [0.15, 0.1], blink: [0.08, 0.06] },
+  ];
+  const c01 = v => +Math.min(1, Math.max(0, v)).toFixed(2);
   const out = [];
   M.forEach((m, c) => {
-    for (let i = 0; i < 11; i++) {
-      out.push({ raw: { spread: +gauss(m.spread, 0.7).toFixed(2), height: +gauss(m.height, 0.6).toFixed(2), bend: Math.round(gauss(m.bend, 12)) }, c, set: i < 8 ? 'train' : 'test' });
-    }
+    for (let i = 0; i < 11; i++) out.push({ raw: Object.fromEntries(Object.entries(m).map(([k, [mu, sd]]) => [k, c01(gauss(mu, sd))])), c, set: i < 8 ? 'train' : 'test' });
   });
   return out;
 }
@@ -83,10 +92,10 @@ async function shoot(n) {
   for (let i = 0; i < n; i++) {
     shell.countdown = '📸';
     const raw = shell.raw();
-    if (raw) { st.data.push({ raw: { spread: raw.spread, height: raw.height, bend: raw.bend }, c: st.curCls, set: st.curSet }); got++; log(NAME, '몸 데이터', { c: st.curCls, set: st.curSet, ...raw }); }
+    if (raw) { st.data.push({ raw, c: st.curCls, set: st.curSet }); got++; log(NAME, '얼굴 데이터', { c: st.curCls, set: st.curSet, ...raw }); }
     await sleep(400);
   }
-  shell.countdown = got ? null : '몸이 안 보임';
+  shell.countdown = got ? null : '얼굴이 안 보임';
   if (!got) setTimeout(() => { shell.countdown = null; }, 1200);
   save(); shell.render();
 }
@@ -116,6 +125,7 @@ function evalPanel() {
 
 export default {
   name: NAME,
+  set: SET,
   axes: () => [st.fx, st.fy],
   init(s) { shell = s; },
   wantsPointer: ph => ph === 2,
@@ -138,13 +148,13 @@ export default {
 
     if (ph === 1) {
       const cnt = (c, set) => st.data.filter(p => p.c === c && p.set === set).length;
-      return `<h2>🏅 ${CARD.title}</h2>
-      <p class="sub" title="${esc(CARD.who)}">심판 수신호를 읽는 AI 만들기</p>
+      return `<h2>📹 ${CARD.title}</h2>
+      <p class="sub" title="${esc(CARD.who)}">표정 → 이모지 AI 만들기</p>
       <div class="poses">${CARD.poses.map((p, c) => `<button class="pose cls ${st.curCls === c ? 'on' : ''}" data-c="${c}" style="--c:${COLORS[c]}" title="${esc(p.how)} · 예상 위치: ${esc(p.expect)}"><span class="ico">${p.icon}</span><b>${esc(st.names[c])}</b><small>${p.short}</small></button>`).join('')}</div>
       <div class="seg"><button class="set ${st.curSet === 'train' ? 'on' : ''}" data-s="train">● 학습</button><button class="set ${st.curSet === 'test' ? 'on' : ''}" data-s="test">○ 시험</button></div>
       <div class="row"><button class="primary" id="shoot">📸 5장</button><button id="one">📸 1장</button><button id="undo">↶</button></div>
       ${st.names.map((n, c) => `<div class="bar"><span>${esc(n)}</span><i style="width:${Math.min(100, cnt(c, 'train') / TARGET * 100)}%;background:${COLORS[c]}"></i><em>${cnt(c, 'train')}/${TARGET} · 시험 ${cnt(c, 'test')}</em></div>`).join('')}
-      <div class="roles">🙆 자세 · 📸 찍기 · 👀 확인</div>
+      <div class="roles">🙂 표정 · 📸 찍기 · 👀 확인</div>
       <div class="ask">🤔 ${CARD.tricky} → 시험용 1~2장</div>
       <details><summary>⚙ 특징 · 예시</summary>
         <div class="row">x <select id="fx">${opts(st.fx)}</select> y <select id="fy">${opts(st.fy)}</select></div>
@@ -158,7 +168,7 @@ export default {
       const done = st.picks.length >= st.K;
       return `<h2>★의 이웃 ${st.K}개 고르기</h2>
       <p class="sub">🤏 집기 · 🖱 클릭</p>
-      <div class="seg"><button id="qR">🎲 무작위</button><button id="qT">🤔 애매한 점</button><button id="qMe">🙆 내 자세</button></div>
+      <div class="seg"><button id="qR">🎲 무작위</button><button id="qT">🤔 애매한 점</button><button id="qMe">🙂 내 표정</button></div>
       <div class="row">k <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
       <div class="count">${st.picks.length} / ${st.K}</div>
       <div class="votes">${st.names.map((n, c) => `<span>${clsTag(c)} ${myVotes[c]}</span>`).join('')}</div>
@@ -192,7 +202,7 @@ export default {
     }
 
     return `<h2>정리</h2>
-      ${['나와 기계의 이웃이 다른 이유?', 'k = 1, 3, 9 → 무엇이 달라졌나?', '왜 어깨너비로 나눌까?', '실제 체육대회에 쓰려면 더 모을 데이터는?']
+      ${['나와 기계의 이웃이 다른 이유?', 'k = 1, 3, 9 → 무엇이 달라졌나?', '입 벌림 하나로 놀람과 하품을 가를 수 있을까?', '실제 영상통화에 쓰려면 더 모을 데이터는?']
         .map((q, i) => `<p class="q"><b>Q${i + 1}</b> ${q}</p><textarea data-q="${i}" placeholder="내 말로"></textarea>`).join('')}
       <div class="row"><button class="primary" id="saveRef">저장</button></div>`;
   },
@@ -217,9 +227,9 @@ export default {
       $('qMe').onclick = async () => {
         if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기');
         await shell.count(3); const raw = shell.raw();
-        if (!raw) return shell.flash('몸이 안 보임');
-        st.query = { v: toVec(raw, st.fx, st.fy), src: '내 자세' }; st.picks = []; st.confirmed = null; st.step = 0;
-        log(NAME, '문제', { src: '내 자세', ...raw }); shell.render();
+        if (!raw) return shell.flash('얼굴이 안 보임');
+        st.query = { v: toVec(raw, st.fx, st.fy), src: '내 표정' }; st.picks = []; st.confirmed = null; st.step = 0;
+        log(NAME, '문제', { src: '내 표정', ...raw }); shell.render();
       };
       $('kS').oninput = e => { st.K = +e.target.value; st.picks = st.picks.slice(0, st.K); save(); log(NAME, 'k 변경', st.K); shell.render(); };
       $('rp').onclick = () => { st.picks = []; shell.render(); };
@@ -240,7 +250,7 @@ export default {
       document.querySelectorAll('button.fool').forEach(b => b.onclick = async () => {
         if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기');
         const c = +b.dataset.c; await shell.count(3); const raw = shell.raw();
-        if (!raw) return shell.flash('몸이 안 보임');
+        if (!raw) return shell.flash('얼굴이 안 보임');
         const pred = predict(train(), toVec(raw, st.fx, st.fy), st.K);
         st.fool = { c, pred, ok: pred !== c, v: toVec(raw, st.fx, st.fy) };
         log(NAME, '기계 속이기', { intent: c, pred, ...raw }); shell.render();
@@ -255,8 +265,8 @@ export default {
 
   onTap(p, ph, opt) {
     if (ph === 1 && opt.mouse) {
-      const other = Object.keys(FEATURES).find(k => k !== st.fx && k !== st.fy);
-      const raw = { [st.fx]: +denorm(st.fx, p[0]).toFixed(2), [st.fy]: +denorm(st.fy, p[1]).toFixed(2), [other]: +denorm(other, 0.3 + Math.random() * 0.4).toFixed(2) };
+      const raw = Object.fromEntries(Object.keys(FEATURES).map(k => [k, +denorm(k, 0.05 + Math.random() * 0.3).toFixed(2)]));
+      raw[st.fx] = +denorm(st.fx, p[0]).toFixed(2); raw[st.fy] = +denorm(st.fy, p[1]).toFixed(2);
       st.data.push({ raw, c: st.curCls, set: st.curSet }); save();
       log(NAME, '점 추가(마우스)', { c: st.curCls, set: st.curSet, ...raw }); shell.render();
     }
@@ -281,7 +291,7 @@ export default {
     }
     if (ph === 1) {
       const raw = shell.raw();
-      if (raw) { const v = toVec(raw, st.fx, st.fy); g.dot(v, COLORS[st.curCls], 16, true); g.dot(v, COLORS[st.curCls], 3); g.text(v, '지금 내 몸', COLORS[st.curCls], 20, 4, 13); }
+      if (raw) { const v = toVec(raw, st.fx, st.fy); g.dot(v, COLORS[st.curCls], 16, true); g.dot(v, COLORS[st.curCls], 3); g.text(v, '지금 내 표정', COLORS[st.curCls], 20, 4, 13); }
     }
     if ((ph === 2 || ph === 3) && st.query) {
       const picks = ph === 2 ? st.picks : st.confirmed?.picks || [];
@@ -289,11 +299,11 @@ export default {
       if (m && st.step >= 2) m.nn.forEach(n => { g.dot(T[n.i].v, '#3d9a50', 14, true, 3); g.text(T[n.i].v, n.d.toFixed(2), '#3d9a50', 10, 16); });
       g.star(st.query.v, m && st.step >= 3 ? COLORS[m.cls] : '#111');
     }
-    if (ph === 3 && st.fool) { g.dot(st.fool.v, COLORS[st.fool.pred], 18, true, 3); g.text(st.fool.v, '내가 속이려 한 자세', '#111', 20, 4, 12); }
+    if (ph === 3 && st.fool) { g.dot(st.fool.v, COLORS[st.fool.pred], 18, true, 3); g.text(st.fool.v, '속이려 한 표정', '#111', 20, 4, 12); }
   },
 
   hint(ph) {
-    if (ph === 1) return '상반신이 다 보이게 · 🖱 클릭 = 점 추가';
+    if (ph === 1) return '얼굴 정면으로 · 🖱 클릭 = 점 추가';
     return '';
   },
 };

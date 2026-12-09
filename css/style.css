@@ -62,7 +62,8 @@ button.set.on { background: #222; color: #fff; }
 .cmp { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 10px; background: #f4f4f4; border-radius: 6px; font-size: 14px; }
 .good { color: #2d7a3e; font-weight: 600; }
 table.mx { border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
-.mx th, .mx td { border: 1px solid #ddd; padding: 3px 8px; text-align: center; }
+.mx th, .mx td { border: 1px solid #ddd; padding: 3px 5px; text-align: center; }
+.mx .tag { font-size: 12px; padding: 1px 6px; }
 .mx td.diag { background: #eaf6ec; }
 .mx td.bad { background: #fdecea; }
 .mx .on, .mx tr.on td { font-weight: 700; background: #fff1cc; }
@@ -82,7 +83,7 @@ details summary { cursor: pointer; font-size: 14px; color: #444; margin-top: 8px
 .chip { padding: 6px 12px; border-radius: 16px; background: #f0f0ec; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .chip.on { background: #222; color: #fff; }
 .arr { color: #999; }
-.poses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.poses { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; margin: 10px 0; }
 button.pose { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 2px solid var(--c); border-radius: 10px; }
 button.pose .ico { font-size: 28px; line-height: 1.1; }
 button.pose b { font-size: 14px; }
