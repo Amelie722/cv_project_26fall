@@ -5,6 +5,7 @@ import { makePlot } from './core/plot.js';
 import { log, downloadCSV, clearLog, logCount, getGroup, setGroup } from './core/log.js';
 import { settings, saveSettings } from './core/settings.js';
 import { sleep, esc } from './core/util.js';
+import { tagDP } from './core/dp.js';
 import rule from './activities/a0-rule.js';
 import knn from './activities/a1-knn.js';
 import kmeans from './activities/a2-kmeans.js';
@@ -46,12 +47,14 @@ function renderHub() {
     </section>
     <details class="tile teacher" id="teacher"><summary>교사 설정과 기록</summary>
       <label class="row"><input type="checkbox" id="lock" ${settings.lockCompare ? 'checked' : ''}> ③ 확정 전 ④ 잠금</label>
+      <label class="row"><input type="checkbox" id="showDP" ${settings.showDP ? 'checked' : ''}> 설계 원리(DP) 표시</label>
       <div class="row"><button id="dl">기록 CSV 내려받기</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
     </details>
   </main>`;
   $('group').onchange = e => { setGroup(e.target.value.trim()); log('공통', '모둠 이름', e.target.value.trim()); };
   $('camBtn').onclick = turnOnCamera;
   $('lock').onchange = e => { settings.lockCompare = e.target.checked; saveSettings(); };
+  $('showDP').onchange = e => { settings.showDP = e.target.checked; saveSettings(); };
   $('dl').onclick = downloadCSV;
   $('clr').onclick = () => { if (confirm('기록을 모두 지울까요?')) { clearLog(); renderHub(); } };
 }
@@ -75,6 +78,7 @@ function renderActivity(def) {
   <nav class="gnav"><a href="#/" class="back">‹ 활동</a><b>${def.icon} ${def.title}</b><span class="sp"></span>
     <label class="hint">영상 흐리게 <input type="range" id="veilS" min="0" max="0.95" step="0.05" value="${veil}"></label>
     <span class="hint" id="camStatus">${camStatus}</span>
+    <button id="dpBtn" title="설계 원리 표시(교사용)">DP</button>
     <button class="pill" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button></nav>
   <nav class="phases" id="phases"></nav>
   <main class="stage">
@@ -88,6 +92,7 @@ function renderActivity(def) {
     <section class="right card" id="panel"></section>
   </main>`;
   $('camBtn').onclick = turnOnCamera;
+  $('dpBtn').onclick = () => { settings.showDP = !settings.showDP; saveSettings(); render(); };
   plot = makePlot($('plot'));
   $('veilS').oninput = e => { veil = +e.target.value; localStorage.setItem('mtl.veil', veil); };
   const pc = $('plot');
@@ -124,6 +129,9 @@ function render() {
   $('panel').innerHTML = A.panel(phase);
   A.bind?.(phase);
   $('inputHint').textContent = A.hint?.(phase) || '';
+  document.querySelector('.dpcanvas')?.remove();
+  tagDP(settings.showDP);
+  $('dpBtn').classList.toggle('primary', settings.showDP);
 }
 
 function flash(msg) {

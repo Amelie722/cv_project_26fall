@@ -82,6 +82,7 @@ export default {
       <div class="row">보폭 <input type="range" id="lr" min="-2" max="0.6" step="0.1" value="${Math.log10(st.lr)}"><b class="kval">${st.lr.toFixed(2)}</b></div>
       <div class="row"><button class="primary" id="s1">▶ 1걸음</button><button id="s10">⏩ 10걸음</button><button id="s100">⏭ 100걸음</button><button id="fromMe">↺</button></div>
       <div class="acc">오차 <b>${f1(err(st.m))}</b><small>${st.hist.length}걸음</small></div>
+      ${(() => { const g = gdStep(xs(), ys(), st.m.w, st.m.b, 0); const d = v => v > 0 ? '↓' : '↑'; return `<div class="why">💡 다음 걸음: 기울기 ${d(g.gw)} · 절편 ${d(g.gb)} (오차가 줄어드는 쪽)</div>`; })()}
       <p class="sub">${st.hist.slice(-6).map(f1).join(' → ')}</p>
       <div class="vs"><div><small>내 직선</small><b class="kval">${f1(st.confirmed.err)}</b></div><div class="mid">→</div><div><small>기계</small><b class="kval">${f1(err(st.m))}</b></div></div>
       <label class="row"><input type="checkbox" id="ols" ${st.showOls ? 'checked' : ''}> 최소 오차 직선 <span class="hint">(오차 ${f1(err(o))})</span></label>

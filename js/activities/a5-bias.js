@@ -100,6 +100,7 @@ export default {
       <div class="poses">${names().map((n, c) => `<button class="pose cl ${st.cls === c ? 'on' : ''}" data-c="${c}" style="--c:${COLORS[c]}"><b>${esc(n)}</b><small>정답</small></button>`).join('')}</div>
       <div class="row"><button class="primary" id="shoot">📸 3장</button><button id="undo">↶</button><button id="demo">예시 시험(가정)</button></div>
       <table class="mx"><tr><th>조건</th><th>장</th><th>정확도</th><th>예상</th><th>결과</th></tr>${rows}</table>
+      ${(() => { const w = byCond().filter(r => r.acc !== null).sort((a, b) => a.acc - b.acc)[0]; return w ? `<div class="why">💡 가장 많이 틀린 조건: ${CONDS[w.k].icon} ${CONDS[w.k].name} ${pct(w.acc)} → 학습 데이터에 이 조건이 없었음</div>` : ''; })()}
       <p class="hint">75% 이상 = ⭕ · 예시 시험은 숫자가 어긋난다고 가정한 값</p>
       <div class="row"><button id="go">정리 →</button></div>`;
     }

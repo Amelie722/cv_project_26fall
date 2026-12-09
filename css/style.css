@@ -129,3 +129,12 @@ details summary { cursor: pointer; font-size: 14px; color: var(--blue); margin-t
   .strip { grid-template-columns: repeat(3, 1fr); }
   .hero { font-size: 56px; }
 }
+
+/* 설계 원리 표시(교사용) */
+.dpb { display: inline-block; margin: 2px 0; padding: 1px 8px; border-radius: 980px; background: var(--blue); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0; cursor: help; }
+.dpmode .dpon { outline: 1.5px dashed var(--blue); outline-offset: 3px; }
+.phases .dpb { position: absolute; left: 24px; }
+.phases { position: relative; }
+.dpcanvas { display: flex; flex-wrap: wrap; gap: 6px 14px; background: transparent; color: var(--ink); padding: 8px 0; font-weight: 400; font-size: 12px; }
+.dpcanvas b { color: var(--blue); }
+.why { font-size: 14px; color: var(--ink); background: #eef5ff; border-radius: 10px; padding: 8px 12px; margin: 8px 0; }

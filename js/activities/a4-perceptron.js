@@ -97,7 +97,7 @@ export default {
       <p class="sub">내 직선에서 출발 · 점 하나씩</p>
       <div class="row">보폭 <input type="range" id="lr" min="0.02" max="0.5" step="0.02" value="${st.lr}"><b class="kval">${st.lr}</b></div>
       <div class="row"><button class="primary" id="s1">▶ 점 하나</button><button id="ep">🔁 한 바퀴</button><button id="end">⏭ 끝까지</button><button id="fromMe">↺</button></div>
-      ${L ? `<p class="sub">${L.wrong ? '✕ 틀림 → 직선 이동' : '✓ 맞음 → 그대로'} ${tag(L.c)}</p>` : ''}
+      ${L ? `<p class="why">💡 ${L.wrong ? '✕ 틀림 → 직선 이동' : '✓ 맞음 → 그대로'} ${tag(L.c)}</p>` : ''}
       <div class="acc">틀림 <b>${e}</b><small>${st.ep}바퀴 · 이동 ${st.upd}번</small></div>
       ${st.ep >= 100 && e ? '<p class="hint warn">100바퀴에도 0이 안 됨 → 직선 하나로 못 가름</p>' : ''}
       <div class="vs"><div><small>내 직선</small><b class="kval">${pct(acc(st.confirmed.m, S))}</b></div><div class="mid">vs</div><div><small>기계</small><b class="kval">${pct(acc(st.m, S))}</b></div></div>

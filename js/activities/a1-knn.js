@@ -187,6 +187,7 @@ export default {
         if (st.confirmed) {
           const overlap = st.confirmed.picks.filter(i => m.nn.some(n => n.i === i)).length;
           res += `<div class="vs"><div><small>나</small>${clsTag(st.confirmed.cls)}</div><div class="mid">${st.confirmed.cls === m.cls ? '=' : '≠'}</div><div><small>기계</small>${clsTag(m.cls)}</div></div><p class="sub">겹친 이웃 ${overlap}/${st.K}</p>`;
+          res += `<div class="why">💡 기계: ★에서 가장 가까운 ${st.K}개 중 ${st.names[m.cls]} ${m.votes[m.cls]}표${m.tied.length > 1 ? ' (동점 → 더 가까운 이웃)' : ''}</div>`;
         }
       }
       return `<h2>기계 kNN과 비교</h2>

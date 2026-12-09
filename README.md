@@ -50,6 +50,10 @@ python serve.py          # http://localhost:8765
 | ④ 기계와 비교 | 기계 절차를 한 단계씩 공개, 학생 결과와 나란히 비교 | DP3, DP5, DP6 |
 | ⑤ 정리 | 성찰 질문에 답 기록 | DP7 |
 
+## 설계 원리 표시
+
+활동 화면 오른쪽 위 **DP** 버튼(또는 시작 화면 → 교사 설정 → '설계 원리(DP) 표시')을 켜면 화면 요소 옆에 DP1~DP7 꼬리표가 붙는다. 꼬리표에 마우스를 올리면 그 요소가 하는 일과 원리 정의가 나온다. 대응표는 `js/core/dp.js` 한 곳에 있다.
+
 ## 파일 구조
 
 ```
@@ -61,6 +65,7 @@ js/core/collect.js        촬영, 상황 카드, 정리 질문 공통 부품
 js/core/plot.js           특징 공간 그래프
 js/core/log.js            활동 기록, CSV
 js/core/settings.js       교사 설정
+js/core/dp.js             설계 원리 ↔ 화면 요소 대응표, DP 꼬리표
 js/ml/                    kNN, k-평균, 선형 회귀, 퍼셉트론(설명용 구현, 단계별 중간 결과 반환)
 js/activities/            A0~A5 활동
 tests/                    알고리즘 정확성 검토

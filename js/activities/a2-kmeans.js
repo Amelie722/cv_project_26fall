@@ -104,6 +104,7 @@ export default {
       <p class="sub">내 중심에서 출발</p>
       ${chips(['② 배정', '③ 평균으로'], st.phase === 'update' ? 1 : st.phase === 'done' ? 2 : 0)}
       <div class="row"><button class="primary" id="step" ${st.phase === 'done' ? 'disabled' : ''}>▶ ${labels[st.phase]}</button><button id="all">⏭ 끝까지</button><button id="fromMe">↺ 내 중심</button><button id="rand">🎲 무작위 시작</button></div>
+      ${st.L ? `<div class="why">💡 ${st.phase === 'update' ? '점마다 가장 가까운 중심의 색으로 칠함' : st.phase === 'assign' ? '중심을 자기 색 점들의 평균 자리로 옮김' : '배정이 더 바뀌지 않아 멈춤'}</div>` : ''}
       <div class="acc">반복 <b>${st.it}</b><small>흩어짐 ${st.hist.map(f2).join(' → ') || '–'}</small></div>
       ${st.phase === 'done' ? `<div class="vs ${last < st.confirmed.w - 1e-9 ? '' : 'win'}"><div><small>내 중심</small><b class="kval">${f2(st.confirmed.w)}</b></div><div class="mid">→</div><div><small>기계</small><b class="kval">${f2(last)}</b></div></div>
         <h3>포즈 이름 공개</h3>${crossTab()}

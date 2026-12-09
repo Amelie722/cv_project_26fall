@@ -78,6 +78,7 @@ export default {
       <p class="sub">펴진 손가락 수로만 판정</p>
       <div class="row">✊|✌️ <input type="range" id="t1" min="0" max="5" step="0.1" value="${st.t1}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.t1}</b></div>
       <div class="row">✌️|🖐 <input type="range" id="t2" min="0" max="5" step="0.1" value="${st.t2}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.t2}</b></div>
+      <div class="row"><button id="h1" ${st.confirmed ? 'disabled' : ''}>✋ 지금 손 → ✊|✌️</button><button id="h2" ${st.confirmed ? 'disabled' : ''}>✋ 지금 손 → ✌️|🖐</button></div>
       <div class="big">0 ~ ${st.t1} ${tag(0)} · ~ ${st.t2} ${tag(1)} · 그 위 ${tag(2)}</div>
       <div class="acc">학습 점 <b>${pct(accOf(T, rule))}</b><small>시험 점은 ④에서</small></div>
       <div class="row"><button class="primary" id="confirm" ${st.confirmed ? 'disabled' : ''}>${st.confirmed ? '✓ 확정함' : '확정'}</button>${st.confirmed ? '<button id="go">기계와 비교 →</button>' : ''}</div>`;
@@ -91,6 +92,7 @@ export default {
       <div class="seg"><button class="view ${st.view === 'rule' ? 'on' : ''}" data-v="rule">✍ 내 규칙</button><button class="view ${st.view === 'knn' ? 'on' : ''}" data-v="knn">📊 kNN</button></div>
       <div class="vs ${ka > ra ? '' : 'win'}"><div><small>내 규칙</small><b class="kval">${pct(ra)}</b></div><div class="mid">vs</div><div><small>kNN (k=${K})</small><b class="kval">${pct(ka)}</b></div></div>
       <p class="sub">시험 ${S.length}개 · 규칙은 x만, kNN은 x·y 모두 사용</p>
+      ${(() => { const w = byCard().filter(r => r.rule !== null && r.rule < 1).sort((a, b) => a.rule - b.rule)[0]; return w ? `<div class="why">💡 ${CARDS[w.k].icon} ${CARDS[w.k].name}: 손가락 수가 ${NAMES[CARDS[w.k].c]}와 달라 규칙이 틀림 → kNN은 손끝 벌림(y)도 봄</div>` : '<div class="why">💡 규칙이 시험 점을 모두 맞힘 → 헷갈리는 손 모양을 더 찍어 보기</div>'; })()}
       <table class="mx"><tr><th>손 모양</th><th>규칙</th><th>kNN</th></tr>${rows}</table>
       <div class="ask">🤔 규칙에 ‘손끝 벌림’을 넣으려면 기준을 몇 개 더 정해야 할까?</div>
       <div class="row"><button id="go">정리 →</button></div>`;
@@ -112,6 +114,8 @@ export default {
       const upd = () => { if (st.t1 > st.t2) [st.t1, st.t2] = [st.t2, st.t1]; save(); shell.render(); };
       $('t1').oninput = e => { st.t1 = +e.target.value; upd(); };
       $('t2').oninput = e => { st.t2 = +e.target.value; upd(); };
+      const fromHand = key => { const raw = shell.raw(); if (!raw) return shell.flash('✋ 손을 보여 주세요'); st[key] = +raw.fingers.toFixed(1); log(NAME, '손으로 기준', { key, v: st[key] }); upd(); };
+      $('h1').onclick = () => fromHand('t1'); $('h2').onclick = () => fromHand('t2');
       $('confirm').onclick = () => { st.confirmed = { t1: st.t1, t2: st.t2 }; log(NAME, '규칙 확정', { ...st.confirmed, trainAcc: accOf(train(), rule) }); shell.render(); };
     }
     if (ph === 3) document.querySelectorAll('button.view').forEach(b => b.onclick = () => { st.view = b.dataset.v; log(NAME, '보기', st.view); shell.render(); });
