@@ -15,7 +15,7 @@ export const cam = {
 let poser = null, hander = null, lastT = -1, smooth = null;
 
 export async function startCamera(video, status = () => {}) {
-  status('인식 모델을 내려받는 중… (처음 한 번)');
+  status('모델 내려받는 중…');
   const vision = await import(`${MP}/vision_bundle.mjs`);
   const fileset = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
   poser = await vision.PoseLandmarker.createFromOptions(fileset, {
@@ -29,7 +29,7 @@ export async function startCamera(video, status = () => {}) {
   await video.play();
   cam.video = video;
   cam.on = true;
-  status('카메라 켜짐');
+  status('켜짐');
 }
 
 // 매 프레임 호출

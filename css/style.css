@@ -73,3 +73,36 @@ details summary { cursor: pointer; font-size: 14px; color: #444; margin-top: 8px
   .stage { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* 짧은 라벨 중심 구성 */
+.right h2 { font-size: 18px; }
+.sub { font-size: 13px; color: #666; margin: 2px 0 8px; }
+.big { font-size: 17px; font-weight: 600; margin: 10px 0 4px; }
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.chip { padding: 6px 12px; border-radius: 16px; background: #f0f0ec; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.chip.on { background: #222; color: #fff; }
+.arr { color: #999; }
+.poses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+button.pose { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 2px solid var(--c); border-radius: 10px; }
+button.pose .ico { font-size: 28px; line-height: 1.1; }
+button.pose b { font-size: 14px; }
+button.pose small { font-size: 12px; color: #666; }
+button.pose.on b, button.pose.on small, button.pose.fool:hover b, button.pose.fool:hover small { color: #fff; }
+.seg { display: flex; gap: 0; margin: 8px 0; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+.roles { font-size: 13px; color: #555; margin: 8px 0; }
+.count { font-size: 34px; font-weight: 700; margin: 6px 0; }
+.kval { font-size: 18px; min-width: 18px; }
+.votes { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0; font-size: 15px; font-weight: 600; }
+.vs { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; padding: 10px 12px; background: #f4f4f2; border-radius: 10px; }
+.vs > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vs small { font-size: 12px; color: #666; }
+.vs .mid { font-size: 26px; font-weight: 700; color: #555; }
+.vs.win { background: #eaf6ec; }
+.acc { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 4px; font-size: 15px; }
+.acc b { font-size: 30px; }
+.acc small { font-size: 12px; color: #666; }
+.q { margin-top: 10px; }
+.fv small { display: none; }

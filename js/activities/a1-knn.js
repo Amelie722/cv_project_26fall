@@ -15,9 +15,9 @@ const CARD = {
   title: '체육대회 심판 보조 AI',
   who: '반 대항 체육대회에서 심판의 수신호를 카메라가 읽어 전광판에 자동으로 띄우려 한다. 우리 모둠이 그 판정 AI를 학습시킨다.',
   poses: [
-    { name: '터치다운', how: '두 팔을 머리 위로 곧게 올려 모은다', expect: '그래프 위쪽, 왼쪽' },
-    { name: '세이프', how: '두 팔을 어깨 높이에서 옆으로 쭉 편다', expect: '그래프 가운데 높이, 오른쪽' },
-    { name: '대기', how: '두 팔을 몸 옆으로 내린다', expect: '그래프 아래쪽, 왼쪽' },
+    { name: '터치다운', icon: '🙌', short: '두 팔 ↑', how: '두 팔을 머리 위로 곧게 올려 모은다', expect: '그래프 위쪽, 왼쪽' },
+    { name: '세이프', icon: '🙆', short: '두 팔 ↔', how: '두 팔을 어깨 높이에서 옆으로 쭉 편다', expect: '그래프 가운데 높이, 오른쪽' },
+    { name: '대기', icon: '🧍', short: '두 팔 ↓', how: '두 팔을 몸 옆으로 내린다', expect: '그래프 아래쪽, 왼쪽' },
   ],
   tricky: '팔을 45도로 비스듬히 든 자세',
 };
@@ -77,7 +77,7 @@ function sample() {
 
 async function shoot(n) {
   if (shell.countdown) return;
-  if (!shell.cameraOn()) { shell.flash('카메라를 켜야 몸으로 찍을 수 있다. 마우스로는 그래프를 클릭.'); return; }
+  if (!shell.cameraOn()) { shell.flash('📷 카메라 켜기 · 🖱 클릭으로도 가능'); return; }
   await shell.count(3);
   let got = 0;
   for (let i = 0; i < n; i++) {
@@ -95,7 +95,7 @@ function machine() { return st.query ? knnSteps(train(), st.query.v, st.K) : nul
 
 function evalPanel() {
   const T = train(), S = test();
-  if (!S.length) return `<p class="hint">시험용 점이 없다. ②에서 '시험용'으로 친구가 자세를 찍으면 정확도를 잴 수 있다.</p>`;
+  if (!S.length) return `<p class="sub">시험 점 없음 → ②에서 ○ 시험 촬영</p>`;
   const e = evaluate(T, S, st.K, nC());
   const ks = [1, 3, 5, 7, 9].filter(k => k <= T.length);
   const byK = ks.map(k => `<td class="${k === st.K ? 'on' : ''}">${Math.round(evaluate(T, S, k, nC()).acc * 100)}%</td>`).join('');
@@ -107,9 +107,8 @@ function evalPanel() {
     const on = (a === st.fx && b === st.fy) || (a === st.fy && b === st.fx);
     return `<tr class="${on ? 'on' : ''}"><td>${fname(a)} + ${fname(b)}</td><td>${Math.round(evaluate(tr, te, st.K, nC()).acc * 100)}%</td></tr>`;
   }).join('');
-  return `<h3>시험 데이터로 평가 (k = ${st.K})</h3>
-    <p>정확도 <b>${Math.round(e.acc * 100)}%</b> (${e.correct}/${e.total}). 그래프에서 ✕ 표시가 틀린 시험 점.</p>
-    <table class="mx"><tr><th>정답＼예측</th>${st.names.map((_, c) => `<th>${clsTag(c)}</th>`).join('')}</tr>
+  return `<div class="acc">정확도 <b>${Math.round(e.acc * 100)}%</b><small>${e.correct}/${e.total} · ✕ = 틀림</small></div>
+    <table class="mx"><tr><th>정답＼AI</th>${st.names.map((_, c) => `<th>${clsTag(c)}</th>`).join('')}</tr>
     ${e.matrix.map((row, c) => `<tr><th>${clsTag(c)}</th>${row.map((v, j) => `<td class="${c === j ? 'diag' : v ? 'bad' : ''}">${v}</td>`).join('')}</tr>`).join('')}</table>
     <table class="mx"><tr><th>k</th>${ks.map(k => `<th>${k}</th>`).join('')}</tr><tr><th>정확도</th>${byK}</tr></table>
     <table class="mx"><tr><th>특징 쌍</th><th>정확도</th></tr>${byPair}</table>`;
@@ -123,85 +122,79 @@ export default {
 
   canEnter(ph) {
     const T = train();
-    if (ph >= 2 && (T.length < st.K || new Set(T.map(p => p.c)).size < 2)) return `②에서 학습용 점을 두 반 이상, ${st.K}개 이상 모아야 한다.`;
-    if (ph === 3 && settings.lockCompare && !st.confirmed) return '③에서 내 판단을 확정해야 ④가 열린다.';
+    if (ph >= 2 && (T.length < st.K || new Set(T.map(p => p.c)).size < 2)) return `② 학습 점 ${st.K}개 이상 필요`;
+    if (ph === 3 && settings.lockCompare && !st.confirmed) return '③ 확정 먼저';
     return null;
   },
 
   panel(ph) {
-    if (ph === 0) return `<h2>① 개념: k-최근접 이웃(kNN)</h2>
-      <p>새 자세가 어느 반인지 모를 때, 모아 둔 자세 가운데 <b>가장 가까운 k개</b>를 찾고, 그 k개가 가장 많이 속한 반으로 정한다.</p>
-      <ol><li>거리 재기: 새 점에서 모든 점까지 직선 거리를 잰다.</li><li>이웃 고르기: 거리가 짧은 순서로 k개를 고른다.</li><li>다수결: k개 중 가장 많은 반으로 판정한다. 표가 같으면 더 가까운 이웃의 반으로 정한다.</li></ol>
-      <p>오늘의 상황: <b>${CARD.title}</b>. 심판 수신호 ${st.names.length}가지를 구분하는 AI를 몸으로 만든다.</p>
-      <div class="ask">미리 생각하기: k를 1로 하면 어떤 일이 생길까?</div>
-      <div class="row"><button class="primary" id="go">② 데이터 모으기로</button></div>`;
+    const chips = arr => `<div class="flow">${arr.map((t, i) => `${i ? '<span class="arr">→</span>' : ''}<span class="chip">${t}</span>`).join('')}</div>`;
+    if (ph === 0) return `<h2>kNN 분류</h2>
+      ${chips(['① 거리 재기', '② 가까운 k개', '③ 다수결'])}
+      <div class="big">새 점 = 가까운 이웃 <b>k개</b> 중 많은 반</div>
+      <p class="sub">동점이면 더 가까운 이웃의 반</p>
+      <div class="ask">❓ k = 1이면?</div>
+      <div class="row"><button class="primary" id="go">데이터 모으기 →</button></div>`;
 
     if (ph === 1) {
       const cnt = (c, set) => st.data.filter(p => p.c === c && p.set === set).length;
-      return `<h2>② 몸으로 데이터 모으기</h2>
-      <div class="scenario"><b>상황 카드 · ${CARD.title}</b><p>${CARD.who}</p>
-        <table class="poses">${CARD.poses.map((p, c) => `<tr><td>${clsTag(c)}</td><td>${p.how}<br><small>점이 갈 곳 예상: ${p.expect}</small></td></tr>`).join('')}</table>
-        <p class="hint">역할: 자세 취하는 사람 · 찍기 버튼 누르는 사람 · 점이 예상한 곳에 찍혔는지 확인하는 사람</p></div>
-      <div class="row">반: ${st.names.map((n, c) => `<button class="cls ${st.curCls === c ? 'on' : ''}" data-c="${c}" style="--c:${COLORS[c]}">${esc(n)}</button>`).join('')}</div>
-      <div class="row">용도: <button class="set ${st.curSet === 'train' ? 'on' : ''}" data-s="train">학습용 ●</button><button class="set ${st.curSet === 'test' ? 'on' : ''}" data-s="test">시험용 ○</button><span class="hint">시험용은 다른 친구가 찍기</span></div>
-      <div class="row"><button class="primary" id="shoot">3초 뒤 5번 찍기</button><button id="one">3초 뒤 1번</button><button id="undo">마지막 점 지우기</button></div>
-      ${st.names.map((n, c) => `<div class="bar"><span>${esc(n)}</span><i style="width:${Math.min(100, cnt(c, 'train') / TARGET * 100)}%;background:${COLORS[c]}"></i><em>학습 ${cnt(c, 'train')}/${TARGET} · 시험 ${cnt(c, 'test')}</em></div>`).join('')}
-      <p class="ask">애매한 자세도 넣어 보기: "${CARD.tricky}"를 시험용으로 1~2개 찍고, 어느 반으로 판정될지 나중에 확인한다.</p>
-      <details><summary>특징 바꾸기 · 기타</summary>
-        <div class="row">x축 <select id="fx">${opts(st.fx)}</select> y축 <select id="fy">${opts(st.fy)}</select></div>
-        <p class="hint">특징을 바꾸면 이미 모은 점이 새 자리로 옮겨진다.</p>
-        <div class="row"><button id="sample">예시 데이터 넣기</button><button id="clear">모두 지우기</button></div>
-        <p class="hint">마우스: 그래프 클릭 = 지금 고른 반·용도로 점 추가</p>
-      </details>
-      <div class="ask">성찰: 어떤 자세를 더 모아야 판정이 좋아질까?</div>`;
+      return `<h2>🏅 ${CARD.title}</h2>
+      <p class="sub" title="${esc(CARD.who)}">심판 수신호를 읽는 AI 만들기</p>
+      <div class="poses">${CARD.poses.map((p, c) => `<button class="pose cls ${st.curCls === c ? 'on' : ''}" data-c="${c}" style="--c:${COLORS[c]}" title="${esc(p.how)} · 예상 위치: ${esc(p.expect)}"><span class="ico">${p.icon}</span><b>${esc(st.names[c])}</b><small>${p.short}</small></button>`).join('')}</div>
+      <div class="seg"><button class="set ${st.curSet === 'train' ? 'on' : ''}" data-s="train">● 학습</button><button class="set ${st.curSet === 'test' ? 'on' : ''}" data-s="test">○ 시험</button></div>
+      <div class="row"><button class="primary" id="shoot">📸 5장</button><button id="one">📸 1장</button><button id="undo">↶</button></div>
+      ${st.names.map((n, c) => `<div class="bar"><span>${esc(n)}</span><i style="width:${Math.min(100, cnt(c, 'train') / TARGET * 100)}%;background:${COLORS[c]}"></i><em>${cnt(c, 'train')}/${TARGET} · 시험 ${cnt(c, 'test')}</em></div>`).join('')}
+      <div class="roles">🙆 자세 · 📸 찍기 · 👀 확인</div>
+      <div class="ask">🤔 ${CARD.tricky} → 시험용 1~2장</div>
+      <details><summary>⚙ 특징 · 예시</summary>
+        <div class="row">x <select id="fx">${opts(st.fx)}</select> y <select id="fy">${opts(st.fy)}</select></div>
+        <div class="row"><button id="sample">예시 데이터</button><button id="clear">모두 지우기</button></div>
+      </details>`;
     }
 
     if (ph === 2) {
       const T = train();
       const myVotes = st.names.map((_, c) => st.picks.filter(i => T[i].c === c).length);
       const done = st.picks.length >= st.K;
-      const mine = done ? myVotes.indexOf(Math.max(...myVotes)) : null;
-      return `<h2>③ 내가 kNN이 되기</h2>
-      <p>★ 새 자세와 가장 가깝다고 생각하는 점 <b>${st.K}개</b>를 고른다. 카메라: 검지로 가리키고 엄지와 붙여 집기. 마우스: 클릭.</p>
-      <div class="row"><button id="qR">무작위 문제</button><button id="qT">애매한 문제</button><button id="qMe">내 자세를 ★로 (3초 뒤)</button></div>
-      <div class="row">k = <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b>${st.K}</b> <button id="rp" ${st.confirmed ? 'disabled' : ''}>다시 고르기</button></div>
-      <div class="stat">고른 이웃 ${st.picks.length}/${st.K}\n${st.names.map((n, c) => `${n} ${myVotes[c]}표`).join(' · ')}</div>
-      ${done ? `<p>내 판정: ${clsTag(tieBreak(myVotes, T))}</p>` : ''}
-      <div class="row"><button class="primary" id="confirm" ${done && !st.confirmed ? '' : 'disabled'}>${st.confirmed ? '확정함' : '이 판단으로 확정'}</button>${st.confirmed ? '<button id="go">④ 기계와 비교로</button>' : ''}</div>
-      <p class="hint">확정하기 전에는 기계의 답을 볼 수 없다.</p>`;
+      return `<h2>★의 이웃 ${st.K}개 고르기</h2>
+      <p class="sub">🤏 집기 · 🖱 클릭</p>
+      <div class="seg"><button id="qR">🎲 무작위</button><button id="qT">🤔 애매한 점</button><button id="qMe">🙆 내 자세</button></div>
+      <div class="row">k <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}" ${st.confirmed ? 'disabled' : ''}><b class="kval">${st.K}</b><button id="rp" ${st.confirmed ? 'disabled' : ''}>↺</button></div>
+      <div class="count">${st.picks.length} / ${st.K}</div>
+      <div class="votes">${st.names.map((n, c) => `<span>${clsTag(c)} ${myVotes[c]}</span>`).join('')}</div>
+      ${done ? `<div class="big">내 판정 ${clsTag(tieBreak(myVotes, T))}</div>` : ''}
+      <div class="row"><button class="primary" id="confirm" ${done && !st.confirmed ? '' : 'disabled'}>${st.confirmed ? '✓ 확정함' : '확정'}</button>${st.confirmed ? '<button id="go">기계와 비교 →</button>' : ''}</div>`;
     }
 
     if (ph === 3) {
-      const m = machine(); const T = train();
-      const labels = ['거리 재기', `가까운 ${st.K}개 고르기`, '다수결'];
+      const m = machine();
+      const names = ['거리', `이웃 ${st.K}개`, '다수결'];
+      const stepper = `<div class="flow">${names.map((t, i) => `${i ? '<span class="arr">→</span>' : ''}<span class="chip ${st.step > i ? 'on' : ''}">${i + 1} ${t}</span>`).join('')}</div>`;
       let res = '';
-      if (m && st.step >= 1) res += `<p>1. 모든 학습용 점 ${T.length}개까지 거리를 쟀다(회색 점선).</p>`;
-      if (m && st.step >= 2) res += `<p>2. 가장 가까운 ${st.K}개(초록 테두리): 거리 ${m.nn.map(n => n.d.toFixed(2)).join(', ')}</p>`;
+      if (m && st.step >= 2) res += `<p class="sub">거리 ${m.nn.map(n => n.d.toFixed(2)).join(' · ')}</p>`;
       if (m && st.step >= 3) {
-        res += `<p>3. 다수결: ${Object.entries(m.votes).map(([c, v]) => `${esc(st.names[c])} ${v}표`).join(' · ')}${m.tied.length > 1 ? ' (동점 → 더 가까운 이웃의 반)' : ''} → 기계 판정 ${clsTag(m.cls)}</p>`;
+        res += `<div class="votes">${Object.entries(m.votes).map(([c, v]) => `<span>${clsTag(+c)} ${v}</span>`).join('')}</div>`;
         if (st.confirmed) {
           const overlap = st.confirmed.picks.filter(i => m.nn.some(n => n.i === i)).length;
-          res += `<div class="cmp"><div>내 판정 ${clsTag(st.confirmed.cls)}</div><div>기계 판정 ${clsTag(m.cls)}</div><div>겹친 이웃 ${overlap}/${st.K}개</div></div>`;
+          res += `<div class="vs"><div><small>나</small>${clsTag(st.confirmed.cls)}</div><div class="mid">${st.confirmed.cls === m.cls ? '=' : '≠'}</div><div><small>기계</small>${clsTag(m.cls)}</div></div><p class="sub">겹친 이웃 ${overlap}/${st.K}</p>`;
         }
       }
-      return `<h2>④ 기계 kNN과 비교</h2>
-      <p>기계가 판단하는 과정을 한 단계씩 연다.</p>
-      <div class="row"><button class="primary" id="step" ${st.step >= 3 ? 'disabled' : ''}>한 단계: ${labels[Math.min(st.step, 2)]}</button><button id="all">끝까지</button><button id="reset">처음부터</button></div>
+      return `<h2>기계 kNN과 비교</h2>
+      ${stepper}
+      <div class="row"><button class="primary" id="step" ${st.step >= 3 ? 'disabled' : ''}>▶ 한 단계</button><button id="all">⏭ 끝까지</button><button id="reset">↺</button></div>
       ${res}
-      ${st.step >= 3 ? `<div class="row">k = <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}"><b>${st.K}</b> <label><input type="checkbox" id="reg" ${st.regions ? 'checked' : ''}> 판정 영역 색칠</label></div>
-        <p class="hint">k를 바꾸면 판정과 정확도가 바로 다시 계산된다.</p>
+      ${st.step >= 3 ? `<div class="row">k <input type="range" id="kS" min="1" max="9" step="2" value="${st.K}"><b class="kval">${st.K}</b> <label><input type="checkbox" id="reg" ${st.regions ? 'checked' : ''}> 영역</label></div>
         ${evalPanel()}
-        <h3>기계 속이기</h3>
-        <p>기계가 틀릴 것 같은 자세를 생각해 본다. 실제로 하려는 수신호를 고른 뒤 3초 뒤 그 자세를 취한다.</p>
-        <div class="row">${st.names.map((n, c) => `<button class="fool" data-c="${c}" style="--c:${COLORS[c]}">${esc(n)}을(를) 하겠다</button>`).join('')}</div>
-        ${st.fool ? `<p class="${st.fool.ok ? 'good' : ''}">${st.fool.ok ? '속였다!' : '기계가 맞혔다.'} 의도 ${clsTag(st.fool.c)} → 기계 판정 ${clsTag(st.fool.pred)}. 왜 그렇게 판정했을까?</p>` : ''}
-        <div class="row"><button id="next">새 문제(③으로)</button><button id="go">⑤ 정리로</button></div>` : ''}`;
+        <h3>😈 기계 속이기</h3>
+        <div class="poses">${CARD.poses.map((p, c) => `<button class="pose fool" data-c="${c}" style="--c:${COLORS[c]}"><span class="ico">${p.icon}</span><b>${esc(st.names[c])}</b><small>3초 뒤</small></button>`).join('')}</div>
+        ${st.fool ? `<div class="vs ${st.fool.ok ? 'win' : ''}"><div><small>의도</small>${clsTag(st.fool.c)}</div><div class="mid">${st.fool.ok ? '≠' : '='}</div><div><small>기계</small>${clsTag(st.fool.pred)}</div></div><p class="sub">${st.fool.ok ? '속였다! 왜일까?' : '기계가 맞힘'}</p>` : ''}
+        <div class="row"><button id="next">새 문제</button><button id="go">정리 →</button></div>` : ''}`;
     }
 
-    return `<h2>⑤ 정리: 설명해 보기</h2>
-      ${['내가 고른 이웃과 기계가 고른 이웃이 달랐다면 그 까닭은 무엇인가?', 'k를 1, 3, 9로 바꾸면 판정과 정확도가 어떻게 달라졌나? 왜 그런가?', '팔 벌림과 손 높이를 어깨너비로 나눈 까닭은 무엇일까?', '심판 보조 AI를 실제 체육대회에 쓰려면 어떤 데이터를 더 모아야 할까?']
-        .map((q, i) => `<p><b>Q${i + 1}.</b> ${q}</p><textarea data-q="${i}" placeholder="내 말로 적기"></textarea>`).join('')}
-      <div class="row"><button class="primary" id="saveRef">답 기록하기</button></div>`;
+    return `<h2>정리</h2>
+      ${['나와 기계의 이웃이 다른 이유?', 'k = 1, 3, 9 → 무엇이 달라졌나?', '왜 어깨너비로 나눌까?', '실제 체육대회에 쓰려면 더 모을 데이터는?']
+        .map((q, i) => `<p class="q"><b>Q${i + 1}</b> ${q}</p><textarea data-q="${i}" placeholder="내 말로"></textarea>`).join('')}
+      <div class="row"><button class="primary" id="saveRef">저장</button></div>`;
   },
 
   bind(ph) {
@@ -222,7 +215,7 @@ export default {
       $('qR').onclick = () => { newQuery('random'); shell.render(); };
       $('qT').onclick = () => { newQuery('tricky'); shell.render(); };
       $('qMe').onclick = async () => {
-        if (!shell.cameraOn()) return shell.flash('카메라를 켜야 한다.');
+        if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기');
         await shell.count(3); const raw = shell.raw();
         if (!raw) return shell.flash('몸이 안 보임');
         st.query = { v: toVec(raw, st.fx, st.fy), src: '내 자세' }; st.picks = []; st.confirmed = null; st.step = 0;
@@ -245,7 +238,7 @@ export default {
       if ($('kS')) $('kS').oninput = e => { st.K = +e.target.value; save(); log(NAME, 'k 변경', st.K); shell.render(); };
       if ($('reg')) $('reg').onchange = e => { st.regions = e.target.checked; };
       document.querySelectorAll('button.fool').forEach(b => b.onclick = async () => {
-        if (!shell.cameraOn()) return shell.flash('카메라를 켜야 한다.');
+        if (!shell.cameraOn()) return shell.flash('📷 카메라 켜기');
         const c = +b.dataset.c; await shell.count(3); const raw = shell.raw();
         if (!raw) return shell.flash('몸이 안 보임');
         const pred = predict(train(), toVec(raw, st.fx, st.fy), st.K);
@@ -256,7 +249,7 @@ export default {
     }
     if (ph === 4) $('saveRef').onclick = () => {
       document.querySelectorAll('textarea[data-q]').forEach(t => log(NAME, '정리답', { q: +t.dataset.q, a: t.value }));
-      $('saveRef').textContent = '기록함';
+      $('saveRef').textContent = '✓ 저장함';
     };
   },
 
@@ -300,8 +293,7 @@ export default {
   },
 
   hint(ph) {
-    if (ph === 1) return '카메라: 상반신 전체가 보이게 서서 찍기. 마우스: 그래프를 클릭하면 점이 추가된다.';
-    if (ph === 2) return '★ 주변의 점을 집어서(또는 클릭해서) 이웃으로 고른다.';
+    if (ph === 1) return '상반신이 다 보이게 · 🖱 클릭 = 점 추가';
     return '';
   },
 };

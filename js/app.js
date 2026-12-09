@@ -16,35 +16,35 @@ const ACTIVITIES = [
   { id: 'a4', title: 'A4 내 팔이 경계선', algo: '퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
   { id: 'a5', title: 'A5 고장 난 AI 찾기', algo: 'A1 데이터로 편향 실험', elems: 'E7', ready: false },
 ];
-export const PHASES = ['① 개념 먼저', '② 몸으로 데이터 모으기', '③ 내가 알고리즘', '④ 기계와 비교', '⑤ 정리'];
+export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];
 
 const app = document.getElementById('app');
 const video = document.getElementById('video');
 const $ = id => document.getElementById(id);
-let camStatus = '카메라 꺼짐 · 마우스로도 할 수 있음';
+let camStatus = '꺼짐 · 🖱 마우스 가능';
 
 // ---------------- 시작 화면 ----------------
 function renderHub() {
   stopLoop();
   app.innerHTML = `
-  <header class="top"><h1>몸으로 배우는 기계학습</h1><span class="hint">웹캠 앞에서 몸을 움직여 ML 알고리즘의 판단 과정을 다룬다</span></header>
+  <header class="top"><h1>몸으로 배우는 기계학습</h1></header>
   <main class="hub">
     <section class="card start">
       <h2>시작하기</h2>
       <div class="row"><label>모둠 이름 <input id="group" value="${esc(getGroup())}" placeholder="예: 2반 3모둠"></label></div>
-      <div class="row"><button class="primary" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button><span class="hint" id="camStatus">${camStatus}</span></div>
-      <p class="hint">영상은 이 컴퓨터의 브라우저 안에서만 처리하고 저장하거나 보내지 않는다. 기록에는 자세에서 계산한 숫자만 남는다.</p>
+      <div class="row"><button class="primary" id="camBtn">${cam.on ? '📷 켜짐' : '📷 카메라 켜기'}</button><span class="hint" id="camStatus">${camStatus}</span></div>
+      <p class="hint" title="영상은 브라우저 안에서만 처리. 기록에는 자세에서 계산한 숫자만 남음">🔒 영상 저장·전송 없음</p>
     </section>
     <section>
-      <h2 class="sec">활동 (권장 순서 A0 → A5)</h2>
+      <h2 class="sec">활동 <span class="hint">A0 → A5</span></h2>
       <div class="grid">${ACTIVITIES.map(a => `
         <a class="act ${a.ready ? '' : 'off'}" ${a.ready ? `href="#/${a.id}"` : ''}>
           <b>${a.title}</b><span>${a.algo} · ${a.elems}</span>${a.ready ? '' : '<em>준비 중</em>'}
         </a>`).join('')}</div>
     </section>
     <details class="card teacher"><summary>교사 설정과 기록</summary>
-      <label class="row"><input type="checkbox" id="lock" ${settings.lockCompare ? 'checked' : ''}> ③에서 '확정'을 눌러야 ④ 기계와 비교가 열림</label>
-      <div class="row"><button id="dl">활동 기록 CSV 내려받기</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
+      <label class="row"><input type="checkbox" id="lock" ${settings.lockCompare ? 'checked' : ''}> ③ 확정 전 ④ 잠금</label>
+      <div class="row"><button id="dl">⬇ 기록 CSV</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
     </details>
   </main>`;
   $('group').onchange = e => { setGroup(e.target.value.trim()); log('공통', '모둠 이름', e.target.value.trim()); };
@@ -57,8 +57,8 @@ function renderHub() {
 async function turnOnCamera() {
   if (cam.on) return;
   const set = s => { camStatus = s; const el = $('camStatus'); if (el) el.textContent = s; };
-  try { await startCamera(video, set); log('공통', '카메라', 'on'); const b = $('camBtn'); if (b) b.textContent = '카메라 켜짐'; }
-  catch (e) { set('카메라를 켜지 못함(' + e.message + ') · 마우스로 진행'); }
+  try { await startCamera(video, set); log('공통', '카메라', 'on'); const b = $('camBtn'); if (b) b.textContent = '📷 켜짐'; }
+  catch (e) { set('⚠ 카메라 실패 · 🖱 마우스로'); }
 }
 
 // ---------------- 활동 화면 ----------------
@@ -70,8 +70,8 @@ function renderActivity(def) {
   A = def.mod; phase = 0;
   app.innerHTML = `
   <header class="top">
-    <a href="#/" class="back">← 활동 목록</a><h1>${def.title}</h1>
-    <button id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button>
+    <a href="#/" class="back">← 목록</a><h1>${def.title}</h1>
+    <button id="camBtn">${cam.on ? '📷 켜짐' : '📷 카메라 켜기'}</button>
     <label class="hint">영상 흐리게 <input type="range" id="veilS" min="0" max="0.95" step="0.05" value="${veil}"></label>
     <span class="hint" id="camStatus">${camStatus}</span>
   </header>
@@ -198,10 +198,10 @@ function drawFeat() {
   const el = $('feat'); if (!el) return;
   const raw = shell.raw();
   const [fx, fy] = A.axes?.() || ['spread', 'height'];
-  el.innerHTML = `<h3>지금 내 몸의 특징 값</h3>` + Object.entries(FEATURES).map(([k, f]) => `
-    <div class="fv ${k === fx || k === fy ? 'use' : ''}"><b>${f.name}${k === fx ? ' (x)' : k === fy ? ' (y)' : ''}</b>
-    <span class="num">${raw ? raw[k] : '–'}</span><small>${f.formula}</small></div>`).join('') +
-    `<p class="hint">노란 점(11·12 어깨, 13 팔꿈치, 15·16 손목)만 계산에 쓴다.${raw ? ` 어깨너비 ${raw.shoulder}` : cam.on ? ' 상반신이 다 보이게 서기.' : ''}</p>`;
+  el.innerHTML = `<h3>내 몸 → 숫자</h3>` + Object.entries(FEATURES).map(([k, f]) => `
+    <div class="fv ${k === fx || k === fy ? 'use' : ''}" title="${f.formula} (단위: ${f.unit})"><b>${f.name}${k === fx ? ' (x)' : k === fy ? ' (y)' : ''}</b>
+    <span class="num">${raw ? raw[k] : '–'}</span></div>`).join('') +
+    `<p class="hint">🟡 = 계산에 쓰는 점${!raw && cam.on ? ' · 상반신이 다 보이게' : ''}</p>`;
 }
 
 // ---------------- 라우팅 ----------------
