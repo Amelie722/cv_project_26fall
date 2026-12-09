@@ -39,7 +39,7 @@ python serve.py          # http://localhost:8765
 | 단계 | 내용 | 설계 원리 |
 | --- | --- | --- |
 | ① 개념 먼저 | 판단 절차 3단계 제시, 미리 생각하기 질문 | DP7, DP3 |
-| ② 몸으로 데이터 모으기 | 상황 카드, 3초 뒤 촬영, 점이 특징 공간에 바로 찍힘 | DP1, DP2, DP4, DP6 |
+| ② 몸으로 데이터 모으기 | 상황 카드, 3초 뒤 촬영, 웹캠 영상 위 특징 공간에 점이 바로 찍힘 | DP1, DP2, DP4, DP6 |
 | ③ 내가 알고리즘 | 학생이 이웃을 직접 고르고 판단을 확정 | DP1, DP5 |
 | ④ 기계와 비교 | 거리 → 이웃 → 다수결을 한 단계씩 공개, 시험 정확도, 기계 속이기 | DP3, DP5, DP6 |
 | ⑤ 정리 | 성찰 질문에 답 기록 | DP7 |
@@ -48,7 +48,7 @@ python serve.py          # http://localhost:8765
 
 ```
 index.html, css/style.css, serve.py
-js/app.js                 시작 화면(허브), 활동 화면 골격, 카메라 창, 특징 수치 패널
+js/app.js                 시작 화면(허브), 활동 화면 골격, 웹캠 겹침 그래프, 특징 수치 패널
 js/core/vision.js         MediaPipe 몸 자세·손 추적
 js/core/features.js       랜드마크 → 특징 값(어깨너비로 정규화)
 js/core/plot.js           특징 공간 그래프

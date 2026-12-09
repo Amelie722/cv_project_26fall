@@ -62,7 +62,8 @@ async function turnOnCamera() {
 }
 
 // ---------------- 활동 화면 ----------------
-let A = null, phase = 0, raf = 0, plot = null, camCtx = null;
+let A = null, phase = 0, raf = 0, plot = null;
+let veil = +(localStorage.getItem('mtl.veil') ?? 0.55);   // 영상 위 흰 막의 불투명도
 let prevPinch = false, mouse = null;
 
 function renderActivity(def) {
@@ -70,23 +71,24 @@ function renderActivity(def) {
   app.innerHTML = `
   <header class="top">
     <a href="#/" class="back">← 활동 목록</a><h1>${def.title}</h1>
-    <button id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button><span class="hint" id="camStatus">${camStatus}</span>
+    <button id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button>
+    <label class="hint">영상 흐리게 <input type="range" id="veilS" min="0" max="0.95" step="0.05" value="${veil}"></label>
+    <span class="hint" id="camStatus">${camStatus}</span>
   </header>
   <nav class="phases" id="phases"></nav>
   <main class="stage">
     <section class="left">
-      <canvas id="camcv" width="320" height="240"></canvas>
       <div class="card feat" id="feat"></div>
     </section>
     <section class="center">
-      <canvas id="plot" width="600" height="460"></canvas>
+      <canvas id="plot" width="720" height="540"></canvas>
       <p class="hint" id="inputHint"></p>
     </section>
     <section class="right card" id="panel"></section>
   </main>`;
   $('camBtn').onclick = turnOnCamera;
   plot = makePlot($('plot'));
-  camCtx = $('camcv').getContext('2d');
+  $('veilS').oninput = e => { veil = +e.target.value; localStorage.setItem('mtl.veil', veil); };
   const pc = $('plot');
   pc.addEventListener('mousemove', e => { mouse = toPlot(pc, e); });
   pc.addEventListener('mouseleave', () => { mouse = null; });
@@ -133,7 +135,8 @@ const shell = {
   get phase() { return phase; },
   setPhase, render, flash,
   raw: () => (cam.pose ? extract(cam.pose, aspect()) : null),
-  pointer: () => (cam.hand ? [cam.hand.x, 1 - cam.hand.y] : mouse),
+  // 손 포인터: 영상 위 손가락 자리 = 그래프 위 포인터 자리
+  pointer: () => { if (!cam.hand) return mouse; const [x, y] = toCanvas(cam.hand.x, cam.hand.y); const p = plot.inv(x, y); return [p.x, p.y]; },
   cameraOn: () => cam.on,
   countdown: null,
   async count(n = 3) {
@@ -145,9 +148,9 @@ const shell = {
 function startLoop() {
   const frame = () => {
     tick();
-    drawCam();
     drawFeat();
     plot.clear();
+    drawVideoBg();
     A.draw(plot, phase);
     // 포인터(손 또는 마우스)
     const p = shell.pointer();
@@ -165,21 +168,27 @@ function startLoop() {
 }
 function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
 
-// 카메라 창: 거울 영상 + 뼈대. 특징 계산에 쓰는 랜드마크만 강조(DP3)
-function drawCam() {
-  const c = camCtx, W = 320, H = 240;
-  c.fillStyle = '#222'; c.fillRect(0, 0, W, H);
-  if (!cam.on) {
-    c.fillStyle = '#ccc'; c.font = '14px sans-serif'; c.textAlign = 'center';
-    c.fillText('카메라 꺼짐 · 마우스로 진행', W / 2, H / 2); c.textAlign = 'left'; return;
-  }
-  c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(cam.video, 0, 0, W, H); c.restore();
+// 웹캠 영상을 그래프 뒤에 겹쳐 그린다(거울 반전, 화면을 꽉 채움). 특징 계산에 쓰는 랜드마크만 강조(DP3)
+function videoRect() {
+  const { W, H } = plot, vw = cam.video.videoWidth || 640, vh = cam.video.videoHeight || 480;
+  const s = Math.max(W / vw, H / vh);
+  return { w: vw * s, h: vh * s, x: (W - vw * s) / 2, y: (H - vh * s) / 2 };
+}
+// 영상 정규화 좌표(거울 반전 후) → 캔버스 px
+function toCanvas(mx, my) { const r = videoRect(); return [r.x + mx * r.w, r.y + my * r.h]; }
+
+function drawVideoBg() {
+  if (!cam.on) return;
+  const c = plot.ctx, r = videoRect();
+  c.save(); c.translate(plot.W, 0); c.scale(-1, 1);
+  c.drawImage(cam.video, plot.W - r.x - r.w, r.y, r.w, r.h);
+  c.restore();
+  c.fillStyle = `rgba(255,255,255,${veil})`; c.fillRect(0, 0, plot.W, plot.H);
   const lm = cam.pose; if (!lm) return;
-  const P = i => [(1 - lm[i].x) * W, lm[i].y * H];
-  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2;
-  SKELETON.forEach(([a, b]) => { const s = P(a), t = P(b); c.beginPath(); c.moveTo(...s); c.lineTo(...t); c.stroke(); });
-  for (let i = 0; i < 33; i++) { if (i < 11) continue; const [x, y] = P(i); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x, y, 2.5, 0, 7); c.fill(); }
-  USED_LANDMARKS.forEach(i => { const [x, y] = P(i); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.fillStyle = '#000'; c.font = '10px sans-serif'; c.fillText(i, x - 5, y + 3); });
+  const P = i => toCanvas(1 - lm[i].x, lm[i].y);
+  c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
+  SKELETON.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
+  USED_LANDMARKS.forEach(i => { const [x, y] = P(i); c.fillStyle = 'rgba(255,200,40,.9)'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#000'; c.font = '10px sans-serif'; c.fillText(i, x - 5, y + 3); });
 }
 
 // 특징 수치 패널(DP2)

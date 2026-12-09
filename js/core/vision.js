@@ -35,7 +35,7 @@ export async function startCamera(video, status = () => {}) {
 // 매 프레임 호출
 export function tick() {
   const v = cam.video;
-  if (!cam.on || !v || v.readyState < 2 || v.currentTime === lastT) return;
+  if (!cam.on || !poser || !v || v.readyState < 2 || v.currentTime === lastT) return;
   lastT = v.currentTime;
   const now = performance.now();
   const r = poser.detectForVideo(v, now);
