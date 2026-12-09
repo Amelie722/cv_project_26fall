@@ -126,7 +126,7 @@ export const HAND = {
     fingers: { name: '펴진 손가락', unit: '개(0~5)', min: 0, max: 5, formula: '손가락마다 (손목→손끝 ÷ 손목→둘째 마디 − 1.0) ÷ 0.4 를 0~1로 잘라 더함' },
     open: { name: '손끝 벌림', unit: '손바닥 길이의 배', min: 0, max: 1.6, formula: '이웃한 손끝 사이 거리의 합 ÷ 손바닥 길이(손목→가운뎃손가락 뿌리)' },
   },
-  used: [0, 4, 8, 12, 16, 20, 9],
+  used: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 9],   // 손목, 둘째 마디, 손끝, 손바닥 기준점
   extract(cam) {
     const h = cam.hands?.[0]; if (!h) return null;
     const palm = dist(h[0], h[9]) || 1e-3;

@@ -2,7 +2,7 @@
 // 데이터가 몸에서 오지 않아도 "모델을 몸으로 움직이는" 활동을 만들 때 쓴다.
 // 손 떨림 때문에 값이 튀지 않도록, 같은 값을 HOLD ms 동안 유지해야 확정한다.
 import { cam } from './vision.js';
-import { HAND } from './features.js';
+import { HAND, HAND_LINKS } from './features.js';
 
 const HOLD = 700;
 const ACC = '#36e2b4';
@@ -45,7 +45,12 @@ export function fingerPicker(min, max) {
       const v = n == null || n < min ? null : Math.min(max, n);
       const s = hold(v);
       if (h) {
-        const p = shell.vid2plot(1 - h[9].x, h[9].y);
+        // 손가락 수 계산에 쓰는 점(손목·손끝·둘째 마디)을 보이게 한다(DP2·DP3)
+        const P = i => shell.vid2plot(1 - h[i].x, h[i].y), c = g.ctx;
+        c.strokeStyle = 'rgba(54,226,180,.6)'; c.lineWidth = 2;
+        HAND_LINKS.forEach(([a, b]) => { const A = P(a), B = P(b); c.beginPath(); c.moveTo(g.X(A[0]), g.Y(A[1])); c.lineTo(g.X(B[0]), g.Y(B[1])); c.stroke(); });
+        HAND.used.forEach(i => { const q = P(i); c.fillStyle = 'rgba(255,200,40,.95)'; c.beginPath(); c.arc(g.X(q[0]), g.Y(q[1]), 5, 0, 7); c.fill(); });
+        const p = P(9);
         ring(g, p, v == null ? '✋' : String(v), s.prog);
       }
       if (s.done && s.value !== last) { last = s.value; return s.value; }
