@@ -1,7 +1,7 @@
 // 앱 골격: 시작 화면(활동 허브)과 활동 화면(5단계 공통 흐름)
 import { cam, startCamera, useModels, tick, aspect } from './core/vision.js';
 import { SKELETON, HAND_LINKS } from './core/features.js';
-import { makePlot } from './core/plot.js';
+import { makePlot, theme } from './core/plot.js';
 import { log, downloadCSV, clearLog, logCount, getGroup, setGroup } from './core/log.js';
 import { settings, saveSettings } from './core/settings.js';
 import { sleep, esc } from './core/util.js';
@@ -22,6 +22,7 @@ const ACTIVITIES = [
   { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 로지스틱 회귀', elems: 'E2 E4 E5 E6', ready: true, mod: perceptron },
   { id: 'a5', icon: '🔧', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: true, mod: bias },
 ];
+const STAGE_COL = ['#36e2b4', '#ffb547', '#4f8cff', '#7bd389', '#ff6b81', '#b18cff'];
 export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];
 
 const app = document.getElementById('app');
@@ -33,13 +34,15 @@ let camStatus = '꺼짐 · 🖱 마우스 가능';
 function renderHub() {
   stopLoop();
   app.innerHTML = `
-  <nav class="gnav"><b>몸으로 배우는 ML</b><a href="#acts">활동</a><a href="#teacher">교사</a><span class="sp"></span><button class="pill" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button></nav>
+  <nav class="gnav"><b class="logo"><i></i>몸으로 배우는 ML</b><a href="#acts">스테이지</a><a href="#teacher">교사</a><span class="sp"></span><button class="pill" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button></nav>
   <div class="ribbon">🔒 영상은 이 컴퓨터 안에서만 처리합니다. 저장·전송 없음.</div>
   <main class="hub">
+    <div class="kicker">6 stages · camera × body</div>
     <h1 class="hero">몸으로 배우는<br>기계학습</h1>
-    <div class="strip" id="acts">${ACTIVITIES.map(a => `
-      <a class="act ${a.ready ? '' : 'off'}" ${a.ready ? `href="#/${a.id}"` : ''} title="${a.algo} · ${a.elems}">
-        <span class="ico">${a.icon}</span><b>${a.title}</b><small>${a.algo}</small>${a.ready ? '<em>열림</em>' : '<em class="soon">준비 중</em>'}
+    <p class="lead">내가 먼저 AI가 되어 보고, 기계와 비교한다.</p>
+    <div class="strip" id="acts">${ACTIVITIES.map((a, i) => `
+      <a class="act ${a.ready ? '' : 'off'}" ${a.ready ? `href="#/${a.id}"` : ''} title="${a.algo} · ${a.elems}" style="--c:${STAGE_COL[i]}">
+        <span class="ico">${a.icon}</span><span class="stage-no">STAGE ${i}</span><b>${a.title.replace(/^A\d /, '')}</b><small>${a.algo}</small>${a.ready ? '<em>▶ 시작</em>' : '<em class="soon">준비 중</em>'}
       </a>`).join('')}</div>
     <section class="tile">
       <h2>시작하기</h2>
@@ -48,6 +51,7 @@ function renderHub() {
     <details class="tile teacher" id="teacher"><summary>교사 설정과 기록</summary>
       <label class="row"><input type="checkbox" id="lock" ${settings.lockCompare ? 'checked' : ''}> ③ 확정 전 ④ 잠금</label>
       <label class="row"><input type="checkbox" id="showDP" ${settings.showDP ? 'checked' : ''}> 설계 원리(DP) 표시</label>
+      <label class="row"><input type="checkbox" id="light" ${settings.light ? 'checked' : ''}> 밝은 화면(프로젝터용)</label>
       <div class="row"><button id="dl">기록 CSV 내려받기</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
     </details>
   </main>`;
@@ -55,6 +59,7 @@ function renderHub() {
   $('camBtn').onclick = turnOnCamera;
   $('lock').onchange = e => { settings.lockCompare = e.target.checked; saveSettings(); };
   $('showDP').onchange = e => { settings.showDP = e.target.checked; saveSettings(); };
+  $('light').onchange = e => { settings.light = e.target.checked; saveSettings(); applyTheme(); };
   $('dl').onclick = downloadCSV;
   $('clr').onclick = () => { if (confirm('기록을 모두 지울까요?')) { clearLog(); renderHub(); } };
 }
@@ -192,23 +197,23 @@ function drawVideoBg() {
   c.save(); c.translate(plot.W, 0); c.scale(-1, 1);
   c.drawImage(cam.video, plot.W - r.x - r.w, r.y, r.w, r.h);
   c.restore();
-  c.fillStyle = `rgba(255,255,255,${veil})`; c.fillRect(0, 0, plot.W, plot.H);
+  c.fillStyle = `rgba(${theme().veil},${veil})`; c.fillRect(0, 0, plot.W, plot.H);
   const mark = (P, ids) => ids.forEach(i => { const [x, y] = P(i); c.fillStyle = 'rgba(255,200,40,.95)'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); });
   if (A.set.model === 'pose' && cam.pose) {
     const lm = cam.pose, P = i => toCanvas(1 - lm[i].x, lm[i].y);
-    c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
+    c.strokeStyle = theme().bone; c.lineWidth = 3;
     SKELETON.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
     mark(P, A.set.used);
   }
   if (A.set.model === 'face' && cam.face) {
     const lm = cam.face, P = i => toCanvas(1 - lm[i].x, lm[i].y);
-    c.fillStyle = 'rgba(60,60,60,.35)';
+    c.fillStyle = theme().dot;
     for (let i = 0; i < lm.length; i += 3) { const [x, y] = P(i); c.fillRect(x - 1, y - 1, 2, 2); }
     mark(P, A.set.used);
   }
   if (A.set.model === 'hand' && cam.hands?.[0]) {
     const lm = cam.hands[0], P = i => toCanvas(1 - lm[i].x, lm[i].y);
-    c.strokeStyle = 'rgba(60,60,60,.55)'; c.lineWidth = 3;
+    c.strokeStyle = theme().bone; c.lineWidth = 3;
     HAND_LINKS.forEach(([a, b]) => { c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
     mark(P, A.set.used);
   }
@@ -226,6 +231,9 @@ function drawFeat() {
     <span class="num">${raw ? raw[k] : '–'}</span></div>`).join('') +
     `<p class="hint">🟡 = 계산에 쓰는 점${!raw && cam.on ? ` · ${A.set.part}이 잘 보이게` : ''}</p>`;
 }
+
+function applyTheme() { document.body.classList.toggle('light', !!settings.light); }
+applyTheme();
 
 // ---------------- 라우팅 ----------------
 function route() {
