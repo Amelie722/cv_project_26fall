@@ -9,12 +9,12 @@ import knn from './activities/a1-knn.js';
 
 // 계획서 5.1절 활동 목록. ready = 구현됨
 const ACTIVITIES = [
-  { id: 'a0', title: 'A0 가위바위보 판정기', algo: '✋ 손 · 규칙 vs 데이터', elems: 'E1', ready: false },
-  { id: 'a1', title: 'A1 이모지 추천 AI', algo: '🙂 얼굴 · kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
-  { id: 'a2', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: false },
-  { id: 'a3', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: false },
-  { id: 'a4', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
-  { id: 'a5', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: false },
+  { id: 'a0', icon: '✌️', title: 'A0 가위바위보 판정기', algo: '✋ 손 · 규칙 vs 데이터', elems: 'E1', ready: false },
+  { id: 'a1', icon: '😮', title: 'A1 이모지 추천 AI', algo: '🙂 얼굴 · kNN 분류', elems: 'E2 E3 E4 E6', ready: true, mod: knn },
+  { id: 'a2', icon: '📸', title: 'A2 단체사진 포즈 찾기', algo: '🧍 몸 · k-평균 군집', elems: 'E1 E4', ready: false },
+  { id: 'a3', icon: '🐢', title: 'A3 거북목 코치', algo: '🧍 몸 · 선형 회귀', elems: 'E1 E5', ready: false },
+  { id: 'a4', icon: '😴', title: 'A4 졸음 경고 AI', algo: '🙂 얼굴 · 퍼셉트론', elems: 'E2 E4 E5 E6', ready: false },
+  { id: 'a5', icon: '🔧', title: 'A5 고장 난 AI 찾기', algo: '🙂 A1 데이터 · 편향', elems: 'E7', ready: false },
 ];
 export const PHASES = ['① 개념', '② 데이터', '③ 내가 AI', '④ 비교', '⑤ 정리'];
 
@@ -27,24 +27,21 @@ let camStatus = '꺼짐 · 🖱 마우스 가능';
 function renderHub() {
   stopLoop();
   app.innerHTML = `
-  <header class="top"><h1>몸으로 배우는 기계학습</h1></header>
+  <nav class="gnav"><b>몸으로 배우는 ML</b><a href="#acts">활동</a><a href="#teacher">교사</a><span class="sp"></span><button class="pill" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button></nav>
+  <div class="ribbon">🔒 영상은 이 컴퓨터 안에서만 처리합니다. 저장·전송 없음.</div>
   <main class="hub">
-    <section class="card start">
+    <h1 class="hero">몸으로 배우는<br>기계학습</h1>
+    <div class="strip" id="acts">${ACTIVITIES.map(a => `
+      <a class="act ${a.ready ? '' : 'off'}" ${a.ready ? `href="#/${a.id}"` : ''} title="${a.algo} · ${a.elems}">
+        <span class="ico">${a.icon}</span><b>${a.title}</b><small>${a.algo}</small>${a.ready ? '<em>열림</em>' : '<em class="soon">준비 중</em>'}
+      </a>`).join('')}</div>
+    <section class="tile">
       <h2>시작하기</h2>
-      <div class="row"><label>모둠 이름 <input id="group" value="${esc(getGroup())}" placeholder="예: 2반 3모둠"></label></div>
-      <div class="row"><button class="primary" id="camBtn">${cam.on ? '📷 켜짐' : '📷 카메라 켜기'}</button><span class="hint" id="camStatus">${camStatus}</span></div>
-      <p class="hint" title="영상은 브라우저 안에서만 처리. 기록에는 자세에서 계산한 숫자만 남음">🔒 영상 저장·전송 없음</p>
+      <div class="row"><input id="group" class="field" value="${esc(getGroup())}" placeholder="모둠 이름 (예: 2반 3모둠)"><span class="hint" id="camStatus">${camStatus}</span></div>
     </section>
-    <section>
-      <h2 class="sec">활동 <span class="hint">A0 → A5</span></h2>
-      <div class="grid">${ACTIVITIES.map(a => `
-        <a class="act ${a.ready ? '' : 'off'}" ${a.ready ? `href="#/${a.id}"` : ''}>
-          <b>${a.title}</b><span>${a.algo} · ${a.elems}</span>${a.ready ? '' : '<em>준비 중</em>'}
-        </a>`).join('')}</div>
-    </section>
-    <details class="card teacher"><summary>교사 설정과 기록</summary>
+    <details class="tile teacher" id="teacher"><summary>교사 설정과 기록</summary>
       <label class="row"><input type="checkbox" id="lock" ${settings.lockCompare ? 'checked' : ''}> ③ 확정 전 ④ 잠금</label>
-      <div class="row"><button id="dl">⬇ 기록 CSV</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
+      <div class="row"><button id="dl">기록 CSV 내려받기</button><button id="clr">기록 지우기</button><span class="hint">기록 ${logCount()}줄</span></div>
     </details>
   </main>`;
   $('group').onchange = e => { setGroup(e.target.value.trim()); log('공통', '모둠 이름', e.target.value.trim()); };
@@ -57,7 +54,7 @@ function renderHub() {
 async function turnOnCamera() {
   if (cam.on) return;
   const set = s => { camStatus = s; const el = $('camStatus'); if (el) el.textContent = s; };
-  try { await startCamera(video, set); log('공통', '카메라', 'on'); const b = $('camBtn'); if (b) b.textContent = '📷 켜짐'; }
+  try { await startCamera(video, set); log('공통', '카메라', 'on'); const b = $('camBtn'); if (b) b.textContent = '카메라 켜짐'; }
   catch (e) { set('⚠ 카메라 실패 · 🖱 마우스로'); }
 }
 
@@ -70,12 +67,10 @@ function renderActivity(def) {
   A = def.mod; phase = 0;
   useModels([A.set.model, 'hand'], s => { camStatus = s; const el = $('camStatus'); if (el) el.textContent = s; });
   app.innerHTML = `
-  <header class="top">
-    <a href="#/" class="back">← 목록</a><h1>${def.title}</h1>
-    <button id="camBtn">${cam.on ? '📷 켜짐' : '📷 카메라 켜기'}</button>
+  <nav class="gnav"><a href="#/" class="back">‹ 활동</a><b>${def.icon} ${def.title}</b><span class="sp"></span>
     <label class="hint">영상 흐리게 <input type="range" id="veilS" min="0" max="0.95" step="0.05" value="${veil}"></label>
     <span class="hint" id="camStatus">${camStatus}</span>
-  </header>
+    <button class="pill" id="camBtn">${cam.on ? '카메라 켜짐' : '카메라 켜기'}</button></nav>
   <nav class="phases" id="phases"></nav>
   <main class="stage">
     <section class="left">
